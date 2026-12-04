@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 2 complete (lesion-level split, leakage checks, input pipeline, EDA). Phase 3 in progress — baselines (`src/baselines.py`, `notebooks/01b_baselines.ipynb`). Training, evaluation and demo commands will be added here as each phase is completed.
+**Status:** Phase 3 complete (baselines B1 and B2 on the validation split). Next: Phase 4, neural models A, B and C. Training, evaluation and demo commands will be added here as each phase is completed.
 
 ---
 
@@ -126,7 +126,14 @@ Both are fitted on the training split and compared on the **validation** split; 
 python -m src.baselines --author "Your Name"
 ```
 
-Validation results: *added after the first run.*
+Validation results (run by Shaimaa Kotit, 4 Dec 2026, seed 42, 1,464 validation images):
+
+| Baseline | Accuracy | Macro-F1 | Mel recall | Macro AUC (OvR) | Params |
+|---|---|---|---|---|---|
+| B1 majority class | 0.6660 | 0.1142 | 0.0000 | 0.5000 | 7 |
+| B2 logistic regression | 0.5847 | 0.3271 | 0.2679 | 0.7852 | 21,511 |
+
+B1 reaches 66.6 % accuracy by predicting nv for every image, yet finds no melanoma: this is why accuracy is not our metric. B2 overfits (train macro-F1 0.9039 vs validation 0.3271). Every neural model must beat **macro-F1 0.3271** and **melanoma recall 0.2679** on validation. Full per-class reports: `experiments/baselines/`; notebook: [`01b_baselines.ipynb`](notebooks/01b_baselines.ipynb).
 
 ## Data ethics and limitations
 
