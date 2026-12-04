@@ -243,6 +243,22 @@ def load_split(cfg: dict, meta: pd.DataFrame | None = None) -> pd.DataFrame:
     return split_df
 
 
+def pixel_features(paths, size: int = 32) -> np.ndarray:
+    """Flattened RGB pixels for the learned baseline: each image resized to size x size, scaled to [0, 1].
+
+    Returns float32 of shape (n, size * size * 3). A 32 x 32 image gives 3,072 features.
+    Standardisation is NOT done here; it is fitted on the training split inside the
+    baseline pipeline, so no statistic from validation or test leaks into training.
+    """
+    from PIL import Image
+
+    out = np.empty((len(paths), size * size * 3), dtype=np.float32)
+    for i, p in enumerate(paths):
+        with Image.open(p) as img:
+            out[i] = np.asarray(img.convert("RGB").resize((size, size), Image.BILINEAR), dtype=np.float32).ravel() / 255.0
+    return out
+
+
 # --------------------------------------------------------------------------------------
 # 4. tf.data pipeline (TensorFlow is imported only inside these functions)
 # --------------------------------------------------------------------------------------
