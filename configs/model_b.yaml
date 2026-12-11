@@ -1,0 +1,16 @@
+# Model B: ResNet-50 (ImageNet weights) with a frozen base and a new classifier head (spec 3.4).
+inherits: configs/base.yaml
+run_tag: B_resnet50_frozen
+model_name: Model B ResNet-50 frozen
+
+model:
+  kind: pretrained_frozen
+  base: resnet50                # spec allows resnet50 or vgg16 only
+  dropout: 0.3
+
+training:
+  optimizer: adam
+  learning_rate: 0.001          # only the head (14,343 parameters) is trained
+  epochs: 30
+  early_stopping_patience: 5
+  augment: true
