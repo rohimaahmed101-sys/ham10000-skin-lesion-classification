@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 3 complete (baselines B1 and B2 on the validation split). Next: Phase 4, neural models A, B and C. Training, evaluation and demo commands will be added here as each phase is completed.
+**Status:** Phase 4 in progress (neural models A, B and C, and the GradientTape step). Phase 3 complete (baselines B1 and B2). Training, evaluation and demo commands are added here as each phase is completed.
 
 ---
 
@@ -135,6 +135,27 @@ Validation results (run by Shaimaa Kotit, 4 Dec 2026, seed 42, 1,464 validation 
 
 B1 reaches 66.6 % accuracy by predicting nv for every image, yet finds no melanoma: this is why accuracy is not our metric. B2 overfits (train macro-F1 0.9039 vs validation 0.3271). Every neural model must beat **macro-F1 0.3271** and **melanoma recall 0.2679** on validation. Full per-class reports: `experiments/baselines/`; notebook: [`01b_baselines.ipynb`](notebooks/01b_baselines.ipynb).
 
+## Neural models (Phase 4)
+
+| Model | Architecture | Trainable params | Config |
+|---|---|---|---|
+| A custom CNN | 4 × [Conv2D 3×3 same + MaxPool 2] (32 → 64 → 128 → 256), GlobalAveragePooling, Dropout 0.3, Dense 128, Dropout 0.3, Dense 7 softmax | 422,215 | `configs/model_a.yaml` |
+| B ResNet-50 frozen | ResNet-50 (ImageNet), base frozen, GlobalAveragePooling, Dropout 0.3, Dense 7 softmax | 14,343 (of 23,602,055) | `configs/model_b.yaml` |
+| C ResNet-50 fine-tuned | Model B's weights, conv5 block unfrozen (BatchNorm frozen), learning rate 1e-5 | 14,967,815 | `configs/model_c.yaml` |
+
+Hand parameter counts (spec 3.4 formulas) are in `src/models.py` (`hand_count_*`) and are checked against `model.summary()` in the notebooks. Every model: categorical cross-entropy, Adam, batch 32, at most 30 epochs, EarlyStopping on val_loss (patience 5, best weights restored), balanced class weights, augmentation on the training split only. Each run is appended to `experiments/log.csv`, with its history, report and learning curves in `experiments/runs/<run_id>/`. Weights are saved to `models/checkpoints/` and not committed.
+
+```bash
+python -m src.train --config configs/model_a.yaml --author "Your Name"
+python -m src.train --config configs/model_b.yaml --author "Your Name"
+python -m src.train --config configs/model_c.yaml --author "Your Name" --init-weights models/checkpoints/<Model B run>.weights.h5
+python -m src.gradient_tape --author "Your Name"      # one manual tf.GradientTape training step, repeated 40 times
+```
+
+Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03_models_b_c.ipynb`](notebooks/03_models_b_c.ipynb), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb).
+
+Validation results: *added after the runs.*
+
 ## Data ethics and limitations
 
 HAM10000 is a public, de-identified research dataset; no private or scraped personal data is used. The images were collected at two sites (Vienna, Austria and Queensland, Australia), so the model may not generalise to other populations, skin types or imaging devices. Results describe performance on this dataset only. The model must not be used to diagnose or reassure any real patient.
@@ -149,9 +170,9 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing check, 01 EDA, 01b baselines (they import from src/)
-├── src/                 reusable code: config, data, models, baselines, train, evaluate, predict
-├── experiments/         experiment log (CSV) and saved curves
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03 Models B/C, 04 GradientTape (they import from src/)
+├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
+├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── models/              final saved model and preprocessing objects
 ├── app/                 demo application
 └── report/              report PDF and slides

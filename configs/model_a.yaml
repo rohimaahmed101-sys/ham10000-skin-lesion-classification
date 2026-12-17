@@ -1,0 +1,20 @@
+# Model A: custom CNN trained from scratch (spec 3.4, image track).
+# Inherits everything from base.yaml (data, split, augmentation, class weights, batch size)
+# and adds the model and training settings below.
+inherits: configs/base.yaml
+run_tag: A_cnn
+model_name: Model A custom CNN
+
+model:
+  kind: cnn
+  filters: [32, 64, 128, 256]   # one Conv2D(3x3, same) + MaxPooling2D(2) block per entry
+  dense_units: 128
+  dropout: 0.3
+  activation: relu
+
+training:
+  optimizer: adam               # reference optimizer; SGD and SGD + momentum are compared in Phase 5
+  learning_rate: 0.001
+  epochs: 30                    # upper bound; EarlyStopping usually stops earlier
+  early_stopping_patience: 5    # epochs without a lower val_loss before stopping
+  augment: true                 # training split only
