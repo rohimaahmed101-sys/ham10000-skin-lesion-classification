@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 4 in progress (neural models A, B and C, and the GradientTape step). Phase 3 complete (baselines B1 and B2). Training, evaluation and demo commands are added here as each phase is completed.
+**Status:** Phase 4 in progress: Model A run once (below the baseline, see Neural models) and being re-run; Models B, C and the GradientTape step not run yet. Phase 3 complete (baselines B1 and B2). Training, evaluation and demo commands are added here as each phase is completed.
 
 ---
 
@@ -139,11 +139,11 @@ B1 reaches 66.6 % accuracy by predicting nv for every image, yet finds no melano
 
 | Model | Architecture | Trainable params | Config |
 |---|---|---|---|
-| A custom CNN | 4 × [Conv2D 3×3 same + MaxPool 2] (32 → 64 → 128 → 256), GlobalAveragePooling, Dropout 0.3, Dense 128, Dropout 0.3, Dense 7 softmax | 422,215 | `configs/model_a.yaml` |
+| A custom CNN | 4 × [Conv2D 3×3 same + BatchNorm + ReLU + MaxPool 2] (32 → 64 → 128 → 256), GlobalAveragePooling, Dropout 0.3, Dense 128, Dropout 0.3, Dense 7 softmax | 423,175 (of 424,135) | `configs/model_a.yaml` |
 | B ResNet-50 frozen | ResNet-50 (ImageNet), base frozen, GlobalAveragePooling, Dropout 0.3, Dense 7 softmax | 14,343 (of 23,602,055) | `configs/model_b.yaml` |
 | C ResNet-50 fine-tuned | Model B's weights, conv5 block unfrozen (BatchNorm frozen), learning rate 1e-5 | 14,967,815 | `configs/model_c.yaml` |
 
-Hand parameter counts (spec 3.4 formulas) are in `src/models.py` (`hand_count_*`) and are checked against `model.summary()` in the notebooks. Every model: categorical cross-entropy, Adam, batch 32, at most 30 epochs, EarlyStopping on val_loss (patience 5, best weights restored), balanced class weights, augmentation on the training split only. Each run is appended to `experiments/log.csv`, with its history, report and learning curves in `experiments/runs/<run_id>/`. Weights are saved to `models/checkpoints/` and not committed.
+Hand parameter counts (spec 3.4 formulas) are in `src/models.py` (`hand_count_*`) and are checked against `model.summary()` in the notebooks. Every model: categorical cross-entropy, Adam, batch 32, at most 30 epochs, EarlyStopping on val_loss with the best weights restored (patience 8 for A, 5 for B and C), balanced class weights. Augmentation and pixel scaling run inside the network (`src.models.with_input_pipeline`), so they use the GPU; augmentation is active only during `model.fit`, never on validation or test images. Each run is appended to `experiments/log.csv`, with its history, report and learning curves in `experiments/runs/<run_id>/`. Weights are saved to `models/checkpoints/` and not committed.
 
 ```bash
 python -m src.train --config configs/model_a.yaml --author "Your Name"
@@ -155,6 +155,8 @@ python -m src.gradient_tape --author "Your Name"      # one manual tf.GradientTa
 Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03_models_b_c.ipynb`](notebooks/03_models_b_c.ipynb), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb).
 
 Validation results: *added after the runs.*
+
+First Model A run (Shaimaa Kotit, 17 Dec 2026, run `20261217-181244_A_cnn`, no BatchNorm, augmentation in tf.data on the CPU): validation macro-F1 0.1651 and melanoma recall 0.5893; EarlyStopping (patience 5) stopped at epoch 6 and restored epoch 1; 88–169 s per epoch, so 30 epochs would have exceeded the 30-minute limit. It did not beat B2. The current Model A adds BatchNormalization, patience 8 and GPU augmentation; the first run stays in the log as a finding.
 
 ## Data ethics and limitations
 

@@ -277,18 +277,21 @@ def read_and_resize(path, image_size):
 def get_preprocess(name: str):
     """Pixel scaling for a model family; input is float32 in [0, 255].
 
+    'raw'      -> unchanged, for networks that scale inside the model (src.models.with_input_pipeline)
     'cnn'      -> x / 255 (custom CNN)
     'resnet50' -> keras.applications.resnet50.preprocess_input
     'vgg16'    -> keras.applications.vgg16.preprocess_input
     Pretrained weights expect the scaling used when they were trained on ImageNet.
     """
+    if name == "raw":
+        return lambda x: x          # pixels stay in [0, 255]; the network scales them itself (models.with_input_pipeline)
     if name == "cnn":
         return lambda x: x / 255.0
     from tensorflow.keras.applications import resnet50, vgg16
 
     table = {"resnet50": resnet50.preprocess_input, "vgg16": vgg16.preprocess_input}
     if name not in table:
-        raise ValueError(f"unknown preprocessing '{name}'; use one of cnn, resnet50, vgg16")
+        raise ValueError(f"unknown preprocessing '{name}'; use one of raw, cnn, resnet50, vgg16")
     return table[name]
 
 
