@@ -99,28 +99,36 @@ def make_optimizer(name: str, learning_rate: float, momentum: float = 0.9):
     raise ValueError(f"unknown optimizer '{name}'; use sgd, sgd_momentum or adam")
 
 
-def build_from_config(cfg: dict, init_weights: str | None = None):
-    """Build the network a config describes; returns (model, preprocessing name for src.data).
+def build_from_config(cfg: dict, init_weights: str | None = None, augment: bool = True):
+    """Build the network a config describes; returns (model, core network).
 
     model.kind: 'cnn' (Model A), 'pretrained_frozen' (Model B) or 'pretrained_finetune' (Model C).
-    Model C starts from Model B's trained weights (`init_weights`), then unfreezes the last block.
+    The returned model takes raw pixels in [0, 255] and does augmentation (training only) and
+    its own scaling inside, on the GPU (src.models.with_input_pipeline); `core` is the network
+    itself, whose parameters are counted by hand. Model C starts from Model B's trained
+    weights (`init_weights`, saved by a Model B run with the same `augment` setting), then
+    unfreezes the last block.
     """
+    from src import data as D
     from src import models as M
 
     m = cfg["model"]
     n_classes = len(cfg["data"]["classes"])
     shape = (*cfg["data"]["image_size"], cfg["data"]["channels"])
+    augmenter = D.build_augmenter(cfg["augmentation"], cfg["seed"]) if augment else None
     if m["kind"] == "cnn":
-        model = M.build_model_a(shape, n_classes, tuple(m["filters"]), m["dense_units"], m["dropout"], m["activation"])
-        return model, "cnn"
+        core = M.build_model_a(shape, n_classes, tuple(m["filters"]), m["dense_units"], m["dropout"],
+                               m["activation"], m.get("batch_norm", True))
+        return M.with_input_pipeline(core, "cnn", augmenter), core
     if m["kind"] in ("pretrained_frozen", "pretrained_finetune"):
-        model = M.build_pretrained(m["base"], shape, n_classes, m["dropout"])
+        core = M.build_pretrained(m["base"], shape, n_classes, m["dropout"])
+        model = M.with_input_pipeline(core, m["base"], augmenter)
         if m["kind"] == "pretrained_finetune":
             if not init_weights:
                 raise ValueError("Model C needs --init-weights: the .weights.h5 file saved by the Model B run")
             model.load_weights(init_weights)
             M.unfreeze_last_block(model, m["base"])
-        return model, m["base"]
+        return model, core
     raise ValueError(f"unknown model.kind '{m['kind']}'")
 
 
@@ -175,7 +183,7 @@ def plot_curves(history: dict, best_epoch: int, title: str, path: Path) -> None:
 def train_run(cfg: dict, author: str, init_weights: str | None = None, smoke: bool = False) -> dict:
     """Train one network from one config; log it and save its history, report, curves and weights.
 
-    Data: train split for fitting (augmented, shuffled, balanced class weights), validation
+    Data: train split for fitting (augmented on the GPU, shuffled, balanced class weights), validation
     split for monitoring. EarlyStopping watches val_loss and restores the best epoch's
     weights; the reported metrics are those of the restored weights.
     smoke=True: 1 epoch on a small subset, to check the code runs; nothing is logged.
@@ -206,12 +214,15 @@ def train_run(cfg: dict, author: str, init_weights: str | None = None, smoke: bo
         epochs = 1
     print(f"Train {len(train_df)} | val {len(val_df)} images. Test split is not loaded.")
 
-    model, preprocess = build_from_config(cfg, init_weights)
-    trainable, total = M.count_params(model)
-    print(f"{cfg['model_name']} ({model.name}): {trainable:,} trainable / {total:,} total parameters; preprocessing '{preprocess}'")
+    augment = t_cfg.get("augment", True)
+    model, core = build_from_config(cfg, init_weights, augment)
+    trainable, total = M.count_params(core)
+    print(f"{cfg['model_name']} ({core.name}): {trainable:,} trainable / {total:,} total parameters; "
+          f"augmentation {'on (training only, on the GPU)' if augment else 'off'}")
 
-    train_ds = D.make_dataset(train_df, cfg, preprocess, training=True, augment=t_cfg.get("augment", True))
-    val_ds = D.make_dataset(val_df, cfg, preprocess, training=False)
+    # raw pixels in [0, 255]: augmentation and scaling happen inside the model, on the GPU
+    train_ds = D.make_dataset(train_df, cfg, "raw", training=True, augment=False)
+    val_ds = D.make_dataset(val_df, cfg, "raw", training=False)
     class_weight = (D.class_weights(split_df, len(classes))
                     if cfg["imbalance"]["class_weights"] == "balanced" else None)
 
@@ -231,7 +242,7 @@ def train_run(cfg: dict, author: str, init_weights: str | None = None, smoke: bo
     best_epoch = int(np.argmin(history["val_loss"])) + 1
 
     # metrics of the restored (best val_loss) weights; train set without augmentation
-    train_eval_ds = D.make_dataset(train_df, cfg, preprocess, training=False, cache=False)
+    train_eval_ds = D.make_dataset(train_df, cfg, "raw", training=False, cache=False)
     y, pred, prob = _labels_and_probs(model, train_eval_ds, train_df["label"])
     m_train_full = classification_metrics(y, pred, classes, y_prob=prob)
     y, pred, prob = _labels_and_probs(model, val_ds, val_df["label"])
@@ -254,11 +265,11 @@ def train_run(cfg: dict, author: str, init_weights: str | None = None, smoke: bo
 
     hparams = {"model": cfg["model"], "optimizer": t_cfg["optimizer"], "learning_rate": t_cfg["learning_rate"],
                "batch_size": t_cfg["batch_size"], "max_epochs": t_cfg["epochs"],
-               "early_stopping_patience": t_cfg["early_stopping_patience"], "augment": t_cfg.get("augment", True),
+               "early_stopping_patience": t_cfg["early_stopping_patience"], "augment": augment, "augment_on": "GPU (inside the model)",
                "class_weights": cfg["imbalance"]["class_weights"], "init_weights": Path(init_weights).name if init_weights else None}
     if t_cfg["optimizer"] == "sgd_momentum":
         hparams["momentum"] = t_cfg.get("momentum", 0.9)
-    report = {"run_id": run_id, "model": cfg["model_name"], "keras_name": model.name, "author": author, "hyperparameters": hparams, "seed": seed,
+    report = {"run_id": run_id, "model": cfg["model_name"], "keras_name": core.name, "author": author, "hyperparameters": hparams, "seed": seed,
               "train_time_sec": round(train_time, 1), "trainable_params": trainable, "total_params": total,
               "epochs_run": len(history["loss"]), "restored_epoch": best_epoch,
               "train": m_train_full, "val": m_val, "history": history}

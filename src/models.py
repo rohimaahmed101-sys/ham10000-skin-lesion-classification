@@ -7,13 +7,15 @@ Phase 3 — baselines (scikit-learn):
   standardised with statistics from the training split, balanced class weights.
 
 Phase 4 — neural networks (Keras, image track of spec 3.4):
-- Model A: custom CNN trained from scratch (4 conv blocks, Dropout).
+- Model A: custom CNN trained from scratch (4 conv blocks with BatchNormalization, Dropout).
 - Model B: ResNet-50 with ImageNet weights, frozen base, new classifier head.
 - Model C: Model B with the last block (conv5) unfrozen, trained with a small learning rate.
 Each model has a hand parameter count (`hand_count_*`) that the notebooks check against
 model.summary().
 
 TensorFlow is imported inside the Keras functions only, so the baselines run without it.
+
+`with_input_pipeline` puts augmentation and scaling inside the network, so they run on the GPU.
 
 Checklist items: B1, B2 (Phase 3); M1-M5, M8 (Phase 4).
 """
@@ -66,16 +68,19 @@ PRETRAINED = {
 
 
 def build_model_a(input_shape=(224, 224, 3), n_classes: int = 7, filters=(32, 64, 128, 256),
-                  dense_units: int = 128, dropout: float = 0.3, activation: str = "relu"):
+                  dense_units: int = 128, dropout: float = 0.3, activation: str = "relu",
+                  batch_norm: bool = True):
     """Model A: custom CNN trained from scratch.
 
-    Four blocks of Conv2D(3x3, 'same' padding) + MaxPooling2D(2): each block halves the
-    height and width (224 -> 112 -> 56 -> 28 -> 14) and doubles the filters, so the network
-    trades spatial detail for more feature channels. GlobalAveragePooling turns the
-    14x14x256 map into 256 numbers without the millions of weights a Flatten + Dense would
-    need. Dropout before and after the hidden Dense layer regularises the classifier.
-    The output is Dense(n_classes) with softmax, trained with categorical cross-entropy.
-    Inputs are expected scaled to [0, 1] (src.data.get_preprocess('cnn')).
+    Four blocks of Conv2D(3x3, 'same' padding) [+ BatchNormalization] + activation +
+    MaxPooling2D(2): each block halves the height and width (224 -> 112 -> 56 -> 28 -> 14)
+    and doubles the filters, so the network trades spatial detail for more feature channels.
+    BatchNormalization keeps each block's outputs on a stable scale, which steadies training
+    from scratch with heavily weighted classes. GlobalAveragePooling turns the 14x14x256 map
+    into 256 numbers without the millions of weights a Flatten + Dense would need. Dropout
+    before and after the hidden Dense layer regularises the classifier. The output is
+    Dense(n_classes) with softmax, trained with categorical cross-entropy.
+    Inputs are expected scaled to [0, 1] (see `with_input_pipeline`).
     """
     from tensorflow import keras
     from tensorflow.keras import layers
@@ -83,7 +88,12 @@ def build_model_a(input_shape=(224, 224, 3), n_classes: int = 7, filters=(32, 64
     inputs = keras.Input(shape=input_shape, name="image")
     x = inputs
     for i, f in enumerate(filters, start=1):
-        x = layers.Conv2D(f, 3, padding="same", activation=activation, name=f"conv{i}")(x)
+        if batch_norm:
+            x = layers.Conv2D(f, 3, padding="same", name=f"conv{i}")(x)
+            x = layers.BatchNormalization(name=f"bn{i}")(x)
+            x = layers.Activation(activation, name=f"act{i}")(x)
+        else:
+            x = layers.Conv2D(f, 3, padding="same", activation=activation, name=f"conv{i}")(x)
         x = layers.MaxPooling2D(2, name=f"pool{i}")(x)
     x = layers.GlobalAveragePooling2D(name="gap")(x)
     x = layers.Dropout(dropout, name="dropout1")(x)
@@ -94,29 +104,37 @@ def build_model_a(input_shape=(224, 224, 3), n_classes: int = 7, filters=(32, 64
 
 
 def hand_count_model_a(input_shape=(224, 224, 3), n_classes: int = 7, filters=(32, 64, 128, 256),
-                       dense_units: int = 128) -> list[dict]:
+                       dense_units: int = 128, batch_norm: bool = True) -> list[dict]:
     """Parameter count of Model A by hand, layer by layer (spec 3.4 formulas).
 
-    Conv2D = (F x F x C_in + 1) x filters;  Dense = inputs x units + units.
-    Pooling, GlobalAveragePooling and Dropout have no parameters.
-    Returns rows {layer, output_shape, formula, params}.
+    Conv2D = (F x F x C_in + 1) x filters;  Dense = inputs x units + units;
+    BatchNormalization = 4 x channels: gamma and beta are trained (2 x channels), the moving
+    mean and variance are not (2 x channels). Pooling, activation, GlobalAveragePooling and
+    Dropout have no parameters. Returns rows {layer, output_shape, formula, params, trainable}.
     """
     h, w, c_in = input_shape
-    rows = [{"layer": "image", "output_shape": f"{h}x{w}x{c_in}", "formula": "-", "params": 0}]
+    rows = [{"layer": "image", "output_shape": f"{h}x{w}x{c_in}", "formula": "-", "params": 0, "trainable": 0}]
     for i, f in enumerate(filters, start=1):
+        p = (3 * 3 * c_in + 1) * f
         rows.append({"layer": f"conv{i}", "output_shape": f"{h}x{w}x{f}",
-                     "formula": f"(3x3x{c_in}+1)x{f}", "params": (3 * 3 * c_in + 1) * f})
+                     "formula": f"(3x3x{c_in}+1)x{f}", "params": p, "trainable": p})
+        if batch_norm:
+            rows.append({"layer": f"bn{i}", "output_shape": f"{h}x{w}x{f}",
+                         "formula": f"4x{f} (2x{f} trainable)", "params": 4 * f, "trainable": 2 * f})
+            rows.append({"layer": f"act{i}", "output_shape": f"{h}x{w}x{f}", "formula": "-", "params": 0, "trainable": 0})
         h, w = h // 2, w // 2
-        rows.append({"layer": f"pool{i}", "output_shape": f"{h}x{w}x{f}", "formula": "-", "params": 0})
+        rows.append({"layer": f"pool{i}", "output_shape": f"{h}x{w}x{f}", "formula": "-", "params": 0, "trainable": 0})
         c_in = f
+    dense = c_in * dense_units + dense_units
+    out = dense_units * n_classes + n_classes
     rows += [
-        {"layer": "gap", "output_shape": f"{c_in}", "formula": "-", "params": 0},
-        {"layer": "dropout1", "output_shape": f"{c_in}", "formula": "-", "params": 0},
+        {"layer": "gap", "output_shape": f"{c_in}", "formula": "-", "params": 0, "trainable": 0},
+        {"layer": "dropout1", "output_shape": f"{c_in}", "formula": "-", "params": 0, "trainable": 0},
         {"layer": "dense", "output_shape": f"{dense_units}", "formula": f"{c_in}x{dense_units}+{dense_units}",
-         "params": c_in * dense_units + dense_units},
-        {"layer": "dropout2", "output_shape": f"{dense_units}", "formula": "-", "params": 0},
+         "params": dense, "trainable": dense},
+        {"layer": "dropout2", "output_shape": f"{dense_units}", "formula": "-", "params": 0, "trainable": 0},
         {"layer": "softmax", "output_shape": f"{n_classes}", "formula": f"{dense_units}x{n_classes}+{n_classes}",
-         "params": dense_units * n_classes + n_classes},
+         "params": out, "trainable": out},
     ]
     return rows
 
@@ -148,12 +166,17 @@ def build_pretrained(base_name: str = "resnet50", input_shape=(224, 224, 3), n_c
 
 
 def get_base(model):
-    """Return the pretrained base sub-model inside a Model B / Model C network."""
+    """Return the pretrained base (the sub-model named 'resnet50' or 'vgg16'), searching nested models."""
     from tensorflow import keras
 
     for layer in model.layers:
         if isinstance(layer, keras.Model):
-            return layer
+            if layer.name in PRETRAINED:
+                return layer
+            try:
+                return get_base(layer)
+            except ValueError:
+                pass
     raise ValueError("no pretrained base found in this model")
 
 
@@ -213,3 +236,31 @@ def count_params(model) -> tuple[int, int]:
     trainable = int(sum(np.prod(v.shape) for v in model.trainable_weights))
     total = int(model.count_params())
     return trainable, total
+
+
+def with_input_pipeline(core, preprocess_name: str, augmenter=None):
+    """Wrap a network so it takes raw pixels in [0, 255] and does augmentation and scaling itself.
+
+    raw image -> [augmentation, training only] -> scaling for the network -> core network.
+    Running these steps inside the model puts them on the GPU; in tf.data they ran on the
+    CPU and slowed every epoch several times over. Random augmentation layers are active
+    only when the model is called with training=True (model.fit), never in predict/evaluate,
+    so validation and test images are never augmented. The scaling is the same as
+    src.data.get_preprocess: x / 255 for 'cnn'; for 'resnet50' and 'vgg16' the ImageNet
+    'caffe' mode (RGB -> BGR, minus the ImageNet channel means).
+    """
+    from tensorflow import keras
+    from tensorflow.keras import layers
+
+    inputs = keras.Input(shape=core.input_shape[1:], name="raw_image")
+    x = augmenter(inputs) if augmenter is not None else inputs
+    if preprocess_name == "cnn":
+        x = layers.Rescaling(1.0 / 255, name="scale_0_1")(x)
+    elif preprocess_name in PRETRAINED:
+        x = layers.Lambda(lambda t: t[..., ::-1], name="rgb_to_bgr")(x)
+        x = layers.Normalization(mean=[103.939, 116.779, 123.68], variance=[1.0, 1.0, 1.0],
+                                 name="imagenet_caffe")(x)
+    else:
+        raise ValueError(f"unknown preprocessing '{preprocess_name}'")
+    outputs = core(x)
+    return keras.Model(inputs, outputs, name=core.name)

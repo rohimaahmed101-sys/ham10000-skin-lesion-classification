@@ -7,8 +7,8 @@
   4. update         : the optimizer moves every weight a small step against its gradient
 
 `run_demo` repeats that step on one fixed batch of training images and records the loss,
-which must go down: the network is learning that batch. Model A is used because it is
-small and trains from scratch.
+which must go down: the network is learning that batch. Model A (without BatchNormalization)
+is used because it is small and trains from scratch.
 
 Command line:
     python -m src.gradient_tape --author "Your Name"        (add --steps 40 to change the length)
@@ -71,7 +71,9 @@ def run_demo(cfg: dict, author: str, steps: int = 40, batch_size: int = 32, lear
     x, y = next(iter(ds))
 
     shape = (*cfg["data"]["image_size"], cfg["data"]["channels"])
-    model = M.build_model_a(shape, len(classes))
+    # without BatchNormalization: its moving statistics need many steps to settle, so after 40 steps
+    # the inference-mode loss would not reflect what the 40 updates learned
+    model = M.build_model_a(shape, len(classes), batch_norm=False)
     optimizer = keras.optimizers.Adam(learning_rate=learning_rate)
     loss_fn = keras.losses.CategoricalCrossentropy()
 
@@ -81,7 +83,7 @@ def run_demo(cfg: dict, author: str, steps: int = 40, batch_size: int = 32, lear
     for i, value in enumerate(losses, start=1):
         if i <= 5 or i % 5 == 0:
             print(f"step {i:3d}  loss {value:.4f}")
-    print(f"After {steps} steps (no Dropout): loss {final_loss:.4f}")
+    print(f"After {steps} steps, inference mode (no Dropout): loss {final_loss:.4f}")
     print("Loss decreased." if losses[-1] < losses[0] else "WARNING: loss did not decrease.")
 
     out_dir = REPO_ROOT / "experiments" / "gradient_tape"
@@ -96,7 +98,7 @@ def run_demo(cfg: dict, author: str, steps: int = 40, batch_size: int = 32, lear
     fig.tight_layout()
     fig.savefig(out_dir / "loss_curve.png", dpi=120)
     plt.close(fig)
-    result = {"date": date.today().isoformat(), "author": author, "model": "Model A custom CNN", "seed": seed,
+    result = {"date": date.today().isoformat(), "author": author, "model": "Model A custom CNN (no BatchNorm)", "seed": seed,
               "batch_size": len(batch_df), "steps": steps, "optimizer": "adam", "learning_rate": learning_rate,
               "losses": [round(v, 5) for v in losses], "loss_after_eval_mode": round(final_loss, 5)}
     (out_dir / "result.json").write_text(json.dumps(result, indent=2))
