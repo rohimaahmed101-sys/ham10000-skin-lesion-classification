@@ -152,7 +152,7 @@ python -m src.train --config configs/model_c.yaml --author "Your Name" --init-we
 python -m src.gradient_tape --author "Your Name"      # one manual tf.GradientTape training step, repeated 40 times
 ```
 
-Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03_models_b_c.ipynb`](notebooks/03_models_b_c.ipynb), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb).
+Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03a_model_b.ipynb`](notebooks/03a_model_b.ipynb), [`03b_model_c.ipynb`](notebooks/03b_model_c.ipynb) (Model B and Model C run in two Colab sessions; Model B's weights pass through Google Drive), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb) (CPU is enough).
 
 Validation results: *added after the runs.*
 
@@ -172,7 +172,7 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03 Models B/C, 04 GradientTape (they import from src/)
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── models/              final saved model and preprocessing objects
