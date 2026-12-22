@@ -1,0 +1,12 @@
+# Phase 5, study: optimizer. Inherits Model C (configs/model_c.yaml) and changes ONE factor:
+#   optimizer Adam -> SGD (no momentum), same learning rate 1e-5
+# Model C reference: Adam, learning rate 1e-5, batch 32, conv5 unfrozen, dropout 0.3,
+# balanced class weights, augmentation on, EarlyStopping on val_loss (run 20261221-214801_C_resnet50_finetune).
+# Run: python -m src.train --config configs/phase5/c_sgd.yaml --author "..." --init-weights <Model B run>.core.weights.h5
+inherits: configs/model_c.yaml
+study: optimizer
+run_tag: C_sgd
+model_name: Model C, SGD
+
+training:
+  optimizer: sgd
