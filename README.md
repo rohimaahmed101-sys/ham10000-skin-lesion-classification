@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 4 in progress: Model A run once (below the baseline, see Neural models) and being re-run; Models B, C and the GradientTape step not run yet. Phase 3 complete (baselines B1 and B2). Training, evaluation and demo commands are added here as each phase is completed.
+**Status:** Phase 4 complete: Models A, B and C trained and the manual GradientTape step run; all three beat both baselines on validation, and Model C (fine-tuned ResNet-50) is the best so far. Next: Phase 5 (hyperparameter tuning, optimizer comparison, ablations, 3 seeds). Training, evaluation and demo commands are added here as each phase is completed.
 
 ---
 
@@ -152,9 +152,32 @@ python -m src.train --config configs/model_c.yaml --author "Your Name" --init-we
 python -m src.gradient_tape --author "Your Name"      # one manual tf.GradientTape training step, repeated 40 times
 ```
 
-Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03a_model_b.ipynb`](notebooks/03a_model_b.ipynb), [`03b_model_c.ipynb`](notebooks/03b_model_c.ipynb) (Model B and Model C run in two Colab sessions; Model B's weights pass through Google Drive), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb) (CPU is enough).
+Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03a_model_b.ipynb`](notebooks/03a_model_b.ipynb), [`03b_model_c.ipynb`](notebooks/03b_model_c.ipynb) (Model B and Model C run in two Colab sessions; Model B's weights pass through Google Drive), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb) (CPU is enough). Models B, C and the GradientTape step were run together on Kaggle (free GPU, background "Save & Run All") with [`03k_models_b_c_kaggle.ipynb`](notebooks/03k_models_b_c_kaggle.ipynb).
 
-Validation results: *added after the runs.*
+Validation results (seed 42, 1,464 validation images; restored epoch = the epoch with the lowest validation loss):
+
+| Model | Run | Author | Accuracy | Macro-F1 | Mel recall | Macro AUC (OvR) | Log loss | Restored epoch | Train time |
+|---|---|---|---|---|---|---|---|---|---|
+| B2 baseline (reference) | `20261204-170508_B2_logreg` | Shaimaa Kotit | 0.5847 | 0.3271 | 0.2679 | 0.7852 | — | — | — |
+| A custom CNN + BN | `20261218-160739_A_cnn_bn` | Shaimaa Kotit | 0.6305 | 0.3483 | 0.4048 | 0.8542 | 0.9779 | 18 / 26 | 945 s |
+| B ResNet-50 frozen | `20261221-212605_B_resnet50_frozen` | Doha Mahmoud | 0.6872 | 0.4777 | 0.6131 | 0.9093 | 0.8206 | 2 / 7 | 373 s |
+| **C ResNet-50 fine-tuned** | `20261221-214801_C_resnet50_finetune` | Doha Mahmoud | **0.7145** | **0.5712** | **0.7440** | **0.9391** | **0.7162** | 3 / 8 | 515 s |
+
+Per-class validation recall:
+
+| Model | akiec | bcc | bkl | df | mel | nv | vasc |
+|---|---|---|---|---|---|---|---|
+| A custom CNN + BN | 0.372 | 0.014 | 0.186 | 0.471 | 0.405 | 0.799 | 0.909 |
+| B ResNet-50 frozen | 0.767 | 0.181 | 0.521 | 0.235 | 0.613 | 0.771 | 0.636 |
+| C ResNet-50 fine-tuned | 0.465 | 0.431 | 0.587 | 0.353 | 0.744 | 0.770 | 0.682 |
+
+Each step up in sophistication improves validation macro-F1 (0.348 → 0.478 → 0.571) and melanoma recall (0.405 → 0.613 → 0.744), and all three models beat B2. Every run finished well under the 30-minute limit. Findings to follow up in Phase 5:
+
+- **Model A** barely beats B2 on macro-F1 and almost never predicts bcc (recall 0.014).
+- **Model C overfits after epoch 3**: training loss keeps falling while validation loss rises (0.716 → 0.906 at epoch 5), so EarlyStopping restores epoch 3. Validation macro-F1 still reached 0.623 at epoch 7, because loss and macro-F1 do not peak together; the monitored quantity is an ablation candidate.
+- Model C reuses Model B's Keras graph (then unfreezes conv5), so its `report.json` shows `keras_name: model_b_resnet50_frozen`; the run ID and `model` field identify it as Model C.
+
+**Manual tf.GradientTape step** (Doha Mahmoud, 20 Dec 2026, `src/gradient_tape.py`, results in `experiments/gradient_tape/`): Model A (no BatchNorm), Adam, learning rate 1e-3, one fixed batch of 28 images, 40 manual steps (forward pass → categorical cross-entropy → `tape.gradient` → `optimizer.apply_gradients`). The loss fell from 1.944 (≈ ln 7 = 1.946, a uniform guess over 7 classes) to 1.528, confirming that the hand-written step learns. Curve: `experiments/gradient_tape/loss_curve.png`.
 
 First Model A run (Shaimaa Kotit, 17 Dec 2026, run `20261217-181244_A_cnn`, no BatchNorm, augmentation in tf.data on the CPU): validation macro-F1 0.1651 and melanoma recall 0.5893; EarlyStopping (patience 5) stopped at epoch 6 and restored epoch 1; 88–169 s per epoch, so 30 epochs would have exceeded the 30-minute limit. It did not beat B2. The current Model A adds BatchNormalization, patience 8 and GPU augmentation; the first run stays in the log as a finding.
 
@@ -172,7 +195,7 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape (they import from src/)
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 03k Models B+C on Kaggle, 04 GradientTape (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── models/              final saved model and preprocessing objects
