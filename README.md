@@ -113,6 +113,8 @@ Build or check the split:
 python -m src.data
 ```
 
+The saved split is also checked automatically on every push and pull request by [`tests/test_split.py`](tests/test_split.py) (pytest, run by GitHub Actions in [`.github/workflows/tests.yml`](.github/workflows/tests.yml)): 10,015 unique images, no lesion or group in two splits, all seven classes in every split, and labels in alphabetical class order. Run them locally with `pytest tests -v`.
+
 ## Baselines (Phase 3)
 
 | Baseline | Definition |
@@ -227,6 +229,8 @@ ham10000-skin-lesion-classification/
 ├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 03k Models B+C on Kaggle, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab) (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
+├── tests/               pytest checks of the frozen split (no leakage, all classes, label order)
+├── .github/workflows/   GitHub Actions: runs the tests on every push and pull request
 ├── models/              final saved model and preprocessing objects
 ├── app/                 demo application
 └── report/              report PDF and slides
