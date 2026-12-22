@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 5 complete: 11 one-factor experiments on Model C, the winner (batch size 64) repeated over 3 seeds, validation macro-F1 0.6104 ± 0.0345 and melanoma recall 0.7242 ± 0.0069 (see Experiments). Phases 1–4 complete: lesion-level split, EDA, two baselines, Models A, B and C, manual GradientTape step. The test split is still unused. Training, evaluation and demo commands are added here as each phase is completed.
+**Status:** Phases 1–6 complete. Final model (Model C, batch 64) on the held-out test split, used once: accuracy 0.7589, macro-F1 0.6107, melanoma recall 0.7440, macro AUC 0.9507, against 0.3634 macro-F1 for the best baseline. Phase 5: winner over 3 seeds, validation macro-F1 0.6104 ± 0.0345. Demo code (Phase 7) in `app/` and `notebooks/07_demo.ipynb`.
 
 ---
 
@@ -259,6 +259,32 @@ python -m src.error_analysis
 
 - [`src/final_test.py`](src/final_test.py) reads the test split for the first time, scores the final model and B1 and B2 (refitted on the training split as in Phase 3), and writes `experiments/final/`: `test_report.json` (full metric set per model), `test_metrics.md`, `test_predictions.csv`, `confusion_matrix.png` and `roc_curves.png` (one-vs-rest, AUC per class). It refuses to run when `experiments/final/test_report.json` already exists, so the test set is used once.
 - [`src/error_analysis.py`](src/error_analysis.py) works from the saved predictions (the test set is not predicted again): errors by confusion pair and by clinical cost (missed malignancy, false alarm, mix-ups within malignant or benign classes), the most common confusion, and 24 misclassified test images in `failure_cases.csv` and `failure_cases.png` (up to 8 missed malignancies first, then the most frequent confusions, most confident mistakes first). The `category` and `reason` of each case are filled in by looking at the image.
+
+### Test results (Phase 6, test split used once, 1,497 images)
+
+Final model: run `20261222-192930_C_final` (Radwa Sabry Saber, 22 Dec 2026), restored epoch 13 of 18, 17.3 min; validation macro-F1 0.6414, melanoma recall 0.7143. Weights `final_model.weights.h5`, 204.7 MB, kept on Google Drive. Full report: [`experiments/final/test_metrics.md`](experiments/final/test_metrics.md).
+
+| Model | Accuracy | Macro-F1 | Mel recall | Macro AUC (OvR) | Log loss |
+|---|---|---|---|---|---|
+| **Model C, final (Phase 5 best, batch 64)** | **0.7589** | **0.6107** | **0.7440** | **0.9507** | **0.6890** |
+| B1 majority class | 0.6680 | 0.1144 | 0.0000 | 0.5000 | 1.1441 |
+| B2 logistic regression | 0.5919 | 0.3634 | 0.3214 | 0.7809 | 1.7502 |
+
+| Class | Precision | Recall | F1 | AUC (OvR) | Support |
+|---|---|---|---|---|---|
+| akiec | 0.500 | 0.431 | 0.463 | 0.964 | 51 |
+| bcc | 0.600 | 0.429 | 0.500 | 0.969 | 77 |
+| bkl | 0.489 | 0.688 | 0.571 | 0.911 | 157 |
+| df | 0.452 | 0.636 | 0.528 | 0.972 | 22 |
+| mel | 0.470 | 0.744 | 0.576 | 0.914 | 168 |
+| nv | 0.948 | 0.820 | 0.879 | 0.937 | 1,000 |
+| vasc | 0.933 | 0.636 | 0.757 | 0.988 | 22 |
+
+The test macro-F1 (0.6107) matches the 3-seed validation estimate (0.6104 ± 0.0345), so selection on validation did not overfit it. Figures: [`confusion_matrix.png`](experiments/final/confusion_matrix.png), [`roc_curves.png`](experiments/final/roc_curves.png).
+
+**Error analysis** ([`error_summary.md`](experiments/final/error_summary.md), [`failure_cases.png`](experiments/final/failure_cases.png), [`failure_cases.csv`](experiments/final/failure_cases.csv)): 361 of 1,497 test images are wrong (24.1%): 155 false alarms (benign called malignant), 90 benign mix-ups, 86 missed malignancies, 30 malignant mix-ups. The most common confusion is **moles predicted as melanoma: 92 images, 25.5% of all errors**; when the model says melanoma it is right 47% of the time (precision 0.470). The 24 inspected cases fall into: visually similar classes (8), atypical benign lesions with melanoma-like features (4), three photos of one melanoma all called a mole (3), image artefacts such as ruler marks or a dark dermatoscope border (3), hair over the lesion (2), and one each of colour cast, low contrast, a lesion filling the frame and a blurred photo. Mistakes are often confident (median confidence 0.65; 106 above 0.80), so the probabilities are over-confident.
+
+**Proposed improvement:** calibrate the probabilities (temperature scaling, fitted on the validation split) and then choose the melanoma decision threshold on validation instead of taking the highest probability. Calibration targets the over-confident mistakes, and the threshold sets the trade-off between false alarms (the 92 moles called melanoma) and missed melanomas explicitly, on validation only. Phase 5 also points to unfreezing conv4 + conv5, which gave the highest validation melanoma recall (0.804). Hair removal (inpainting) before training would target the hair-occlusion cases.
 
 ## Demo (Phase 7)
 

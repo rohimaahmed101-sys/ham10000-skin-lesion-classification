@@ -1,0 +1,25 @@
+case,image_id,lesion_id,true,pred,confidence,true_class_prob,cost,category,reason
+1,ISIC_0034087,HAM_0005368,mel,nv,0.9973,0.0024,missed malignancy,"same lesion, several photos","Small, regular-looking lesion with one dark spot; 3 of the 24 cases (1, 4, 23) are photos of this one melanoma (HAM_0005368), all called a mole"
+2,ISIC_0028760,HAM_0006088,mel,nv,0.9903,0.0075,missed malignancy,colour cast,Strong pink/red background (lighting or white balance); compact dark lesion that looks like a regular mole
+3,ISIC_0028085,HAM_0000065,bcc,bkl,0.9896,0.0007,missed malignancy,low contrast,"Faint, pale lesion with little colour difference from the skin; few visible bcc features"
+4,ISIC_0033074,HAM_0005368,mel,nv,0.9837,0.0117,missed malignancy,"same lesion, several photos","Second photo of melanoma HAM_0005368 (see case 1), same mistake with confidence 0.98"
+5,ISIC_0029041,HAM_0006898,akiec,bkl,0.9649,0.0034,missed malignancy,similar-looking classes,"Scaly, rough surface typical of keratosis; akiec and bkl look alike in dermatoscopy"
+6,ISIC_0028003,HAM_0003484,mel,nv,0.9648,0.0352,missed malignancy,large lesion,"Lesion fills most of the frame and has a fairly even outline, so it looks like a large benign mole"
+7,ISIC_0033027,HAM_0001174,mel,nv,0.9600,0.0059,missed malignancy,hair occlusion,Dense dark hair covers and crosses the lesion
+8,ISIC_0032214,HAM_0007454,mel,nv,0.9492,0.0178,missed malignancy,hair occlusion,Thick white/grey hair hides most of the lesion
+9,ISIC_0026053,HAM_0001319,nv,mel,0.9787,0.0111,false alarm,atypical benign lesion,"Irregular, patchy pigment network; this mole has melanoma-like features"
+10,ISIC_0026705,HAM_0007275,nv,mel,0.9696,0.0182,false alarm,atypical benign lesion,"Large mole with uneven colour and a darker centre, features the network links to melanoma"
+11,ISIC_0025990,HAM_0000609,nv,mel,0.9548,0.0138,false alarm,atypical benign lesion,Irregular shape and multiple shades of brown
+12,ISIC_0027931,HAM_0001220,nv,mel,0.9450,0.0537,false alarm,image artefact,Ruler marks on the left edge and a very small lesion
+13,ISIC_0027213,HAM_0002904,nv,bkl,0.9973,0.0010,benign mixed up,similar-looking classes,"Flat, elongated lesion with a faded pattern, close to benign keratosis"
+14,ISIC_0028098,HAM_0002541,nv,bkl,0.9966,0.0028,benign mixed up,image artefact,"Dark circular dermatoscope border (vignette); pale, structureless lesion"
+15,ISIC_0025588,HAM_0002207,nv,bkl,0.9688,0.0196,benign mixed up,similar-looking classes,"Light brown, granular surface that resembles a keratosis"
+16,ISIC_0034286,HAM_0004176,nv,bkl,0.9632,0.0261,benign mixed up,image artefact,Dark circular border; lesion is small in the centre of the frame
+17,ISIC_0034259,HAM_0004555,bkl,mel,0.9570,0.0377,false alarm,atypical benign lesion,"Very dark, large keratosis with uneven pigment, which looks like melanoma"
+18,ISIC_0032636,HAM_0001772,bkl,mel,0.9094,0.0129,false alarm,similar-looking classes,"Small, dark, sharply bordered lesion; dark brown colour drives the melanoma prediction"
+19,ISIC_0027367,HAM_0005022,bkl,mel,0.9040,0.0814,false alarm,similar-looking classes,"Irregular, blurred pigment spread, a melanoma-like pattern"
+20,ISIC_0024547,HAM_0005790,bkl,mel,0.8864,0.0483,false alarm,similar-looking classes,Uneven brown network with a darker centre
+21,ISIC_0026954,HAM_0003194,mel,nv,0.9339,0.0497,missed malignancy,blurred image,Out-of-focus close-up: the lesion border and structures are not visible
+22,ISIC_0033154,HAM_0005336,mel,nv,0.9284,0.0711,missed malignancy,similar-looking classes,"Large dark lesion with hair; uneven colour, but the network still prefers mole"
+23,ISIC_0032722,HAM_0005368,mel,nv,0.8868,0.1047,missed malignancy,"same lesion, several photos",Third photo of melanoma HAM_0005368 (see cases 1 and 4)
+24,ISIC_0029839,HAM_0002113,mel,nv,0.8495,0.1505,missed malignancy,similar-looking classes,"Round, evenly coloured lesion without clear melanoma signs; looks like a regular mole"

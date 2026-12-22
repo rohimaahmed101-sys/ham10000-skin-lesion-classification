@@ -1,0 +1,30 @@
+true,pred,count,share_of_errors,cost
+nv,mel,92,0.2548,false alarm
+nv,bkl,65,0.1801,benign mixed up
+bkl,mel,26,0.0720,false alarm
+mel,nv,22,0.0609,missed malignancy
+akiec,bkl,17,0.0471,missed malignancy
+mel,bkl,16,0.0443,missed malignancy
+nv,bcc,15,0.0416,false alarm
+bcc,mel,13,0.0360,malignant mixed up
+bkl,nv,13,0.0360,benign mixed up
+bcc,bkl,12,0.0332,missed malignancy
+akiec,df,9,0.0249,missed malignancy
+bcc,akiec,9,0.0249,malignant mixed up
+bcc,nv,8,0.0222,missed malignancy
+bkl,akiec,6,0.0166,false alarm
+nv,df,6,0.0166,benign mixed up
+df,mel,5,0.0139,false alarm
+mel,akiec,5,0.0139,malignant mixed up
+bkl,bcc,4,0.0111,false alarm
+vasc,mel,4,0.0111,false alarm
+akiec,bcc,2,0.0055,malignant mixed up
+bcc,df,2,0.0055,missed malignancy
+df,bkl,2,0.0055,benign mixed up
+vasc,nv,2,0.0055,benign mixed up
+akiec,mel,1,0.0028,malignant mixed up
+df,akiec,1,0.0028,false alarm
+nv,akiec,1,0.0028,false alarm
+nv,vasc,1,0.0028,benign mixed up
+vasc,bcc,1,0.0028,false alarm
+vasc,bkl,1,0.0028,benign mixed up
