@@ -270,6 +270,16 @@ def read_and_resize(path, image_size):
     import tensorflow as tf
 
     img = tf.io.decode_jpeg(tf.io.read_file(path), channels=3)
+    return resize_image(img, image_size)
+
+
+def resize_image(img, image_size):
+    """Resize a decoded HxWx3 image to `image_size` (direct, bilinear); returns uint8.
+
+    The one resize step shared by training (read_and_resize) and inference (src/predict.py).
+    """
+    import tensorflow as tf
+
     img = tf.image.resize(img, image_size, method="bilinear")
     return tf.cast(tf.round(tf.clip_by_value(img, 0.0, 255.0)), tf.uint8)
 

@@ -1,0 +1,5 @@
+gradio
+tensorflow
+pandas
+pyyaml
+scikit-learn

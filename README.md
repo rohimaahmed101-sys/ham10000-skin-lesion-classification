@@ -260,6 +260,15 @@ python -m src.error_analysis
 - [`src/final_test.py`](src/final_test.py) reads the test split for the first time, scores the final model and B1 and B2 (refitted on the training split as in Phase 3), and writes `experiments/final/`: `test_report.json` (full metric set per model), `test_metrics.md`, `test_predictions.csv`, `confusion_matrix.png` and `roc_curves.png` (one-vs-rest, AUC per class). It refuses to run when `experiments/final/test_report.json` already exists, so the test set is used once.
 - [`src/error_analysis.py`](src/error_analysis.py) works from the saved predictions (the test set is not predicted again): errors by confusion pair and by clinical cost (missed malignancy, false alarm, mix-ups within malignant or benign classes), the most common confusion, and 24 misclassified test images in `failure_cases.csv` and `failure_cases.png` (up to 8 missed malignancies first, then the most frequent confusions, most confident mistakes first). The `category` and `reason` of each case are filled in by looking at the image.
 
+## Demo (Phase 7)
+
+[`src/predict.py`](src/predict.py) rebuilds the final model from `configs/final.yaml`, loads its saved weights and predicts any photo (JPEG, PNG, ...): the image is resized with the same function as the training images (`src.data.resize_image`) and the network does its own scaling, so inference cannot drift from training. [`app/app.py`](app/app.py) is a Gradio page around it: upload a photo, see the probability of each of the 7 classes. [`07_demo.ipynb`](notebooks/07_demo.ipynb) loads the weights saved by notebook 06 from Google Drive (no training), measures the inference time per image and the model size, shows one correct test photo and one failure case, and opens the app with a public link.
+
+```bash
+python -m src.predict --weights final_model.weights.h5 photo.jpg
+HAM_WEIGHTS=final_model.weights.h5 python app/app.py
+```
+
 ## Data ethics and limitations
 
 HAM10000 is a public, de-identified research dataset; no private or scraped personal data is used. The images were collected at two sites (Vienna, Austria and Queensland, Australia), so the model may not generalise to other populations, skin types or imaging devices. Results describe performance on this dataset only. The model must not be used to diagnose or reassure any real patient.
@@ -274,7 +283,7 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab), 06 final model and test set (they import from src/)
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab), 06 final model and test set, 07 demo (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, summarize, final_test, error_analysis, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── tests/               pytest checks: the frozen split (no leakage, all classes, label order) and the analysis code
