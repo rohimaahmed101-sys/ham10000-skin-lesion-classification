@@ -92,6 +92,8 @@ def model_c_runs(rows: pd.DataFrame) -> pd.DataFrame:
         hp = json.loads(r["hyperparameters"])
         if hp.get("model", {}).get("kind") != "pretrained_finetune":
             continue
+        if hp.get("study") == "final":   # the Phase 6 retraining of the winner is not a Phase 5 run
+            continue
         f = factors_of(hp)
         diff = [k for k in REFERENCE if _differs(f[k], REFERENCE[k])]
         study = "reference" if not diff else (diff[0] if len(diff) == 1 else "other")

@@ -1,0 +1,8 @@
+# Phase 6: the final model. The Phase 5 winner (configs/phase5/c_best.yaml: Model C with batch
+# size 64), trained once more with seed 42 so its weights can be saved and evaluated on the test
+# split ONCE (src/final_test.py). Same configuration as run 20261222-102038_C_bs64.
+# Run: python -m src.train --config configs/final.yaml --author "..." --init-weights <Model B seed-42>.core.weights.h5
+inherits: configs/phase5/c_best.yaml
+study: final
+run_tag: C_final
+model_name: Model C, final (Phase 5 best, batch 64)

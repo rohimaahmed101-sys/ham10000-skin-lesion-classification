@@ -247,6 +247,19 @@ What the runs show:
 - **Reproducibility:** the Model B run retrained at the start of Phase 5 (`20261222-091333_B_resnet50_frozen`) reproduced the Phase 4 Model B result exactly (val macro-F1 0.4777, mel recall 0.6131, loss 0.8206). The log has two Model B seed-123 runs: the Colab session stopped (GPU limit) after the first, and part 4 was run again.
 - Every run finished in under 20 minutes (the limit is 30).
 
+## Final model and test set (Phase 6)
+
+The final model is the Phase 5 winner, [`configs/final.yaml`](configs/final.yaml) (Model C with batch size 64), trained once more with seed 42 from Model B's weights so that its weights can be kept. It is then evaluated on the **test split, once**, together with both baselines; nothing is tuned after that. Everything runs in [`06_final_model_and_test.ipynb`](notebooks/06_final_model_and_test.ipynb) (Colab, T4 GPU, about 30 minutes); the weights are saved to Google Drive, not to git.
+
+```bash
+python -m src.train --config configs/final.yaml --author "Your Name" --init-weights <Model B seed-42>.core.weights.h5
+python -m src.final_test --weights models/checkpoints/<C_final run>.weights.h5 --author "Your Name" --run-id <C_final run>
+python -m src.error_analysis
+```
+
+- [`src/final_test.py`](src/final_test.py) reads the test split for the first time, scores the final model and B1 and B2 (refitted on the training split as in Phase 3), and writes `experiments/final/`: `test_report.json` (full metric set per model), `test_metrics.md`, `test_predictions.csv`, `confusion_matrix.png` and `roc_curves.png` (one-vs-rest, AUC per class). It refuses to run when `experiments/final/test_report.json` already exists, so the test set is used once.
+- [`src/error_analysis.py`](src/error_analysis.py) works from the saved predictions (the test set is not predicted again): errors by confusion pair and by clinical cost (missed malignancy, false alarm, mix-ups within malignant or benign classes), the most common confusion, and 24 misclassified test images in `failure_cases.csv` and `failure_cases.png` (up to 8 missed malignancies first, then the most frequent confusions, most confident mistakes first). The `category` and `reason` of each case are filled in by looking at the image.
+
 ## Data ethics and limitations
 
 HAM10000 is a public, de-identified research dataset; no private or scraped personal data is used. The images were collected at two sites (Vienna, Austria and Queensland, Australia), so the model may not generalise to other populations, skin types or imaging devices. Results describe performance on this dataset only. The model must not be used to diagnose or reassure any real patient.
@@ -261,10 +274,10 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab) (they import from src/)
-├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab), 06 final model and test set (they import from src/)
+├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, summarize, final_test, error_analysis, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
-├── tests/               pytest checks of the frozen split (no leakage, all classes, label order)
+├── tests/               pytest checks: the frozen split (no leakage, all classes, label order) and the analysis code
 ├── .github/workflows/   GitHub Actions: runs the tests on every push and pull request
 ├── models/              final saved model and preprocessing objects
 ├── app/                 demo application

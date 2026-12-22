@@ -1,7 +1,7 @@
 """Classification metrics shared by every model and baseline.  (Owner: Evaluation and Deployment Engineer)
 
 Checklist items: V1 (metric set), B3 (every model compared with the baselines).
-The confusion-matrix and ROC figures and the error analysis (V3, V4) are added in Phase 6.
+The confusion-matrix and ROC figures are in src/final_test.py, the error analysis in src/error_analysis.py (Phase 6).
 
 During development, models are compared on the VALIDATION split only. The test split is
 evaluated once, at the end (spec 3.2 and section 8, test-set discipline).
