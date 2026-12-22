@@ -17,7 +17,7 @@ TensorFlow is imported inside the Keras functions only, so the baselines run wit
 
 `with_input_pipeline` puts augmentation and scaling inside the network, so they run on the GPU.
 
-Checklist items: B1, B2 (Phase 3); M1-M5, M8 (Phase 4).
+Checklist items: B1, B2 (Phase 3); M1-M5, M8 (Phase 4); X5 architecture study (Phase 5: unfreeze_blocks).
 """
 
 from __future__ import annotations
@@ -64,6 +64,11 @@ def count_baseline_params(model, n_features: int, n_classes: int) -> int:
 PRETRAINED = {
     "resnet50": ("ResNet50", "conv5_", 2048),
     "vgg16": ("VGG16", "block5_", 512),
+}
+# Blocks of each base from the top: unfreeze_blocks = 1 opens the first prefix, 2 the first two.
+BLOCK_PREFIXES = {
+    "resnet50": ("conv5_", "conv4_", "conv3_"),
+    "vgg16": ("block5_", "block4_", "block3_"),
 }
 
 
@@ -140,13 +145,14 @@ def hand_count_model_a(input_shape=(224, 224, 3), n_classes: int = 7, filters=(3
 
 
 def build_pretrained(base_name: str = "resnet50", input_shape=(224, 224, 3), n_classes: int = 7,
-                     dropout: float = 0.3, weights: str | None = "imagenet"):
+                     dropout: float = 0.3, weights: str | None = "imagenet", name: str | None = None):
     """Model B: pretrained base (ImageNet weights) with a FROZEN base and a new classifier head.
 
     The base is called with training=False, so its BatchNormalization layers always use the
     ImageNet statistics, also later when Model C unfreezes the last block (the standard
     Keras fine-tuning recipe). Head: GlobalAveragePooling -> Dropout -> Dense(n_classes, softmax).
     Inputs must use the base's own preprocessing (src.data.get_preprocess(base_name)).
+    `name`: the Keras model name; default model_b_<base>_frozen (Model C passes its own name).
     """
     from tensorflow import keras
     from tensorflow.keras import layers
@@ -162,7 +168,7 @@ def build_pretrained(base_name: str = "resnet50", input_shape=(224, 224, 3), n_c
     x = layers.GlobalAveragePooling2D(name="gap")(x)
     x = layers.Dropout(dropout, name="dropout")(x)
     outputs = layers.Dense(n_classes, activation="softmax", name="softmax")(x)
-    return keras.Model(inputs, outputs, name=f"model_b_{base_name}_frozen")
+    return keras.Model(inputs, outputs, name=name or f"model_b_{base_name}_frozen")
 
 
 def get_base(model):
@@ -180,20 +186,24 @@ def get_base(model):
     raise ValueError("no pretrained base found in this model")
 
 
-def unfreeze_last_block(model, base_name: str = "resnet50"):
-    """Model C: unfreeze the last block of the base (conv5_* for ResNet-50, block5_* for VGG16).
+def unfreeze_last_block(model, base_name: str = "resnet50", n_blocks: int = 1):
+    """Model C: unfreeze the last `n_blocks` blocks of the base; every other layer stays frozen.
 
+    n_blocks = 1: conv5_* (ResNet-50) or block5_* (VGG16), the Phase 4 Model C.
+    n_blocks = 2: also conv4_* / block4_* (the Phase 5 architecture study).
     BatchNormalization layers stay frozen (and run in inference mode, see build_pretrained),
-    so a small batch cannot overwrite the ImageNet statistics. Every other layer of the base
-    stays frozen. The model must be compiled again afterwards, with a small learning rate.
+    so a small batch cannot overwrite the ImageNet statistics. The model must be compiled
+    again afterwards, with a small learning rate.
     """
     from tensorflow.keras import layers
 
-    prefix = PRETRAINED[base_name][1]
+    if not 1 <= n_blocks <= len(BLOCK_PREFIXES[base_name]):
+        raise ValueError(f"n_blocks must be 1..{len(BLOCK_PREFIXES[base_name])}")
+    prefixes = BLOCK_PREFIXES[base_name][:n_blocks]
     base = get_base(model)
     base.trainable = True
     for layer in base.layers:
-        layer.trainable = layer.name.startswith(prefix) and not isinstance(layer, layers.BatchNormalization)
+        layer.trainable = layer.name.startswith(prefixes) and not isinstance(layer, layers.BatchNormalization)
     return model
 
 
@@ -208,24 +218,38 @@ def hand_count_head(base_name: str = "resnet50", n_classes: int = 7) -> list[dic
     ]
 
 
-def hand_count_last_block(base_name: str = "resnet50") -> list[dict]:
-    """Trainable parameters of the unfrozen last block (Model C), convolutions only (BatchNorm frozen).
+def hand_count_last_block(base_name: str = "resnet50", n_blocks: int = 1) -> list[dict]:
+    """Trainable parameters of the unfrozen blocks (Model C), convolutions only (BatchNorm frozen).
 
-    ResNet-50 conv5: three bottleneck blocks of 1x1 -> 3x3 -> 1x1 convolutions; the first block
-    also has a 1x1 shortcut convolution (1024 -> 2048). VGG16 block5: three 3x3 convolutions 512 -> 512.
+    ResNet-50 conv5: three bottleneck blocks of 1x1 -> 3x3 -> 1x1 convolutions (512 -> 512 -> 2048);
+    the first block also has a 1x1 shortcut convolution (1024 -> 2048). conv4 (n_blocks = 2): six
+    bottleneck blocks (256 -> 256 -> 1024), the first with a 1x1 shortcut (512 -> 1024).
+    VGG16 block5: three 3x3 convolutions 512 -> 512; block4: 256 -> 512, then 512 -> 512 twice.
     Conv2D = (F x F x C_in + 1) x filters.
     """
-    def conv(name, f, c_in, c_out):
-        return {"layer": name, "output_shape": f"7x7x{c_out}" if base_name == "resnet50" else f"14x14x{c_out}",
+    def conv(name, f, c_in, c_out, hw):
+        return {"layer": name, "output_shape": f"{hw}x{hw}x{c_out}",
                 "formula": f"({f}x{f}x{c_in}+1)x{c_out}", "params": (f * f * c_in + 1) * c_out}
 
     if base_name == "vgg16":
-        return [conv(f"block5_conv{i}", 3, 512, 512) for i in (1, 2, 3)]
-    rows = [conv("conv5_block1_0_conv", 1, 1024, 2048), conv("conv5_block1_1_conv", 1, 1024, 512),
-            conv("conv5_block1_2_conv", 3, 512, 512), conv("conv5_block1_3_conv", 1, 512, 2048)]
+        rows = [conv(f"block5_conv{i}", 3, 512, 512, 14) for i in (1, 2, 3)]
+        if n_blocks >= 2:
+            rows += [conv("block4_conv1", 3, 256, 512, 28), conv("block4_conv2", 3, 512, 512, 28),
+                     conv("block4_conv3", 3, 512, 512, 28)]
+        return rows
+    rows = [conv("conv5_block1_0_conv", 1, 1024, 2048, 7), conv("conv5_block1_1_conv", 1, 1024, 512, 7),
+            conv("conv5_block1_2_conv", 3, 512, 512, 7), conv("conv5_block1_3_conv", 1, 512, 2048, 7)]
     for b in (2, 3):
-        rows += [conv(f"conv5_block{b}_1_conv", 1, 2048, 512), conv(f"conv5_block{b}_2_conv", 3, 512, 512),
-                 conv(f"conv5_block{b}_3_conv", 1, 512, 2048)]
+        rows += [conv(f"conv5_block{b}_1_conv", 1, 2048, 512, 7), conv(f"conv5_block{b}_2_conv", 3, 512, 512, 7),
+                 conv(f"conv5_block{b}_3_conv", 1, 512, 2048, 7)]
+    if n_blocks >= 2:
+        rows += [conv("conv4_block1_0_conv", 1, 512, 1024, 14), conv("conv4_block1_1_conv", 1, 512, 256, 14),
+                 conv("conv4_block1_2_conv", 3, 256, 256, 14), conv("conv4_block1_3_conv", 1, 256, 1024, 14)]
+        for b in range(2, 7):
+            rows += [conv(f"conv4_block{b}_1_conv", 1, 1024, 256, 14), conv(f"conv4_block{b}_2_conv", 3, 256, 256, 14),
+                     conv(f"conv4_block{b}_3_conv", 1, 256, 1024, 14)]
+    if n_blocks >= 3:
+        raise NotImplementedError("hand count written for n_blocks 1 and 2")
     return rows
 
 

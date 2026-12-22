@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 4 complete: Models A, B and C trained and the manual GradientTape step run; all three beat both baselines on validation, and Model C (fine-tuned ResNet-50) is the best so far. Next: Phase 5 (hyperparameter tuning, optimizer comparison, ablations, 3 seeds). Training, evaluation and demo commands are added here as each phase is completed.
+**Status:** Phase 5 in progress (hyperparameter studies, ablations and seeds; see Experiments). Phase 4 complete: Models A, B and C trained and the manual GradientTape step run; all three beat both baselines on validation, and Model C (fine-tuned ResNet-50) is the best so far. Training, evaluation and demo commands are added here as each phase is completed.
 
 ---
 
@@ -11,8 +11,8 @@
 
 | Name | GitHub | Work package |
 |------|--------|--------------|
-| Rohima Ahmed Ibrahim | [rohimaahmed101-sys](https://github.com/rohimaahmed101-sys) | 1. Tech Lead + 2. Data Engineer |
-| Shaimaa Kotit | [shaimaakotit-29](https://github.com/shaimaakotit-29) | 3. Baseline & Analysis Engineer + 5. Experimentation Engineer |
+| Rohima Ahmed Ibrahim | [rohimaahmed101-sys](https://github.com/rohimaahmed101-sys) | 1. Tech Lead + 2. Data Engineer + 5. Experimentation Engineer |
+| Shaimaa Kotit | [shaimaakotit-29](https://github.com/shaimaakotit-29) | 3. Baseline & Analysis Engineer |
 | Doha Mahmoud | [dohaalaraby-lang](https://github.com/dohaalaraby-lang) | 4. Model Architect |
 | Radwa Sabry Saber | [RadwaSabry1](https://github.com/RadwaSabry1) | 6. Evaluation & Deployment Engineer |
 
@@ -20,9 +20,9 @@
 
 | Member | Owns | Neural-network experiment(s) | Main files |
 |---|---|---|---|
-| Rohima | Repository, integration, merges, final model selection (validation only); data loading, lesion-level split, preprocessing, imbalance handling, augmentation (done in Phases 1–2); assembling the report and slides | Final model with 3 seeds; ablations: class weights on / off, augmentation on / off | `src/data.py`, `configs/`, `report/` |
-| Shaimaa | Both baselines; experiment log; learning curves; learning-rate, batch-size and optimizer studies (SGD, SGD + momentum, Adam) | Model A (custom CNN) compared with the baselines; the tuning studies | `src/baselines.py`, `src/train.py`, `experiments/` |
-| Doha | Architectures of models A, B, C; hand parameter counts checked against `model.summary()`; regularization; manual `tf.GradientTape` training step | Models B and C (VGG16 / ResNet-50 frozen, then fine-tuned); architecture and Dropout ablations | `src/models.py` |
+| Rohima | Repository, integration, merges, final model selection (validation only); data loading, lesion-level split, preprocessing, imbalance handling, augmentation (Phases 1–2); all Phase 5 experiments: learning-rate, batch-size and optimizer studies (SGD, SGD + momentum, Adam), the architecture study, the ablations and the final configuration over 3 seeds; assembling the report and slides | The 11 Phase 5 Model C runs and the 3-seed final configuration | `src/data.py`, `src/summarize.py`, `configs/`, `report/` |
+| Shaimaa | Both baselines; EDA; experiment log; learning curves of Model A | Model A (custom CNN) compared with the baselines | `src/baselines.py`, `src/train.py`, `experiments/` |
+| Doha | Architectures of models A, B, C; hand parameter counts checked against `model.summary()`; regularization; manual `tf.GradientTape` training step | Models B and C (ResNet-50 frozen, then fine-tuned); the GradientTape step | `src/models.py`, `src/gradient_tape.py` |
 | Radwa | Test-set evaluation (run once), confusion matrix, ROC / AUC, error analysis of 20+ samples, inference pipeline, demo | The fix proposed for the most common confusion | `src/evaluate.py`, `src/predict.py`, `app/` |
 
 Every member trains at least one neural-network experiment, commits from her own account, writes the report section of her work package, and must be able to explain the whole pipeline in the individual defense. Pull requests are reviewed by a different member (Rohima ↔ Shaimaa, Doha ↔ Radwa).
@@ -181,6 +181,35 @@ Each step up in sophistication improves validation macro-F1 (0.348 → 0.478 →
 
 First Model A run (Shaimaa Kotit, 17 Dec 2026, run `20261217-181244_A_cnn`, no BatchNorm, augmentation in tf.data on the CPU): validation macro-F1 0.1651 and melanoma recall 0.5893; EarlyStopping (patience 5) stopped at epoch 6 and restored epoch 1; 88–169 s per epoch, so 30 epochs would have exceeded the 30-minute limit. It did not beat B2. The current Model A adds BatchNormalization, patience 8 and GPU augmentation; the first run stays in the log as a finding.
 
+## Experiments (Phase 5)
+
+Every study changes **one factor** of Model C at a time (spec 3.5); the Phase 4 Model C run (`20261221-214801_C_resnet50_finetune`: Adam, learning rate 1e-5, batch 32, conv5 unfrozen, Dropout 0.3, balanced class weights, augmentation on, EarlyStopping on val_loss) is the reference value of every study. One config per run in `configs/phase5/`, each inheriting `configs/model_c.yaml`.
+
+| Study | Values (reference in bold) | Configs | Run by |
+|---|---|---|---|
+| Learning rate | 1e-4, **1e-5**, 1e-6 | `c_lr1e-4`, `c_lr1e-6` | Rohima Ahmed Ibrahim |
+| Batch size | 16, **32**, 64 | `c_bs16`, `c_bs64` | Rohima Ahmed Ibrahim |
+| Optimizer | SGD, SGD + momentum 0.9, **Adam** (all at 1e-5) | `c_sgd`, `c_sgd_momentum` | Rohima Ahmed Ibrahim |
+| Architecture: unfrozen blocks | **conv5**, conv4 + conv5 (22,055,943 trainable) | `c_unfreeze2` | Rohima Ahmed Ibrahim |
+| Ablation: class weights | **balanced**, none | `c_no_class_weights` | Rohima Ahmed Ibrahim |
+| Ablation: augmentation | **on**, off | `c_no_augmentation` | Rohima Ahmed Ibrahim |
+| Ablation: Dropout in the head | **0.3**, 0.0 | `c_no_dropout` | Rohima Ahmed Ibrahim |
+| Ablation: EarlyStopping monitor | **val_loss**, val macro-F1 | `c_monitor_macro_f1` | Rohima Ahmed Ibrahim |
+| Ablation: frozen vs fine-tuned base | Model B vs **Model C** | already in the log (Phase 4) | Doha Mahmoud (Phase 4) |
+| Final configuration, 3 seeds | 7, 42, 123 | `c_best.yaml` (written by `src.summarize`) | Rohima Ahmed Ibrahim |
+
+The winner is the seed-42 configuration with the highest **validation** macro-F1; it is then trained with seeds 7 and 123 (Model B retrained with the same seed first) and reported as mean ± std. The test split is not used.
+
+```bash
+python -m src.train --config configs/phase5/c_lr1e-4.yaml --author "Your Name" --init-weights models/checkpoints/<Model B run>.core.weights.h5
+python -m src.train --config configs/phase5/c_best.yaml --author "Your Name" --init-weights <...>.core.weights.h5 --seed 7
+python -m src.summarize --write-best configs/phase5/c_best.yaml   # tables + figures in experiments/phase5/, the winner as a config
+```
+
+All Phase 5 runs are trained by Rohima Ahmed Ibrahim on Google Colab (free T4 GPU) in four notebooks, one Colab session each: [`part 1`](notebooks/05_colab_part1_lr_batch.ipynb) trains Model B once and saves its network weights to Google Drive, then the learning-rate and batch-size runs; [`part 2`](notebooks/05_colab_part2_optimizer_arch.ipynb) the optimizers and the architecture study; [`part 3`](notebooks/05_colab_part3_ablations.ipynb) the ablations; [`part 4`](notebooks/05_colab_part4_seeds_summary.ipynb) picks the winner on validation with `src.summarize`, trains it with seeds 7 and 123, and builds the tables and figures in `experiments/phase5/`. Every one-factor run starts from the same Model B weights, so runs differ only in the factor they change. Each finished run is copied to Drive at once, so a Colab disconnect loses at most the run in progress. Every run now also saves `<run_id>.core.weights.h5` (the network without its input pipeline), which Model C loads with or without augmentation.
+
+Results: *added after the runs.*
+
 ## Data ethics and limitations
 
 HAM10000 is a public, de-identified research dataset; no private or scraped personal data is used. The images were collected at two sites (Vienna, Austria and Queensland, Australia), so the model may not generalise to other populations, skin types or imaging devices. Results describe performance on this dataset only. The model must not be used to diagnose or reassure any real patient.
@@ -195,7 +224,7 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 03k Models B+C on Kaggle, 04 GradientTape (they import from src/)
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 03k Models B+C on Kaggle, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab) (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── models/              final saved model and preprocessing objects
