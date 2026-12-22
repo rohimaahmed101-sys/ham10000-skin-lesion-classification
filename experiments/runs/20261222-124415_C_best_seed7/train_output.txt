@@ -1,0 +1,39 @@
+Using Colab cache for faster access to the 'skin-cancer-mnist-ham10000' dataset.
+/usr/local/lib/python3.13/dist-packages/keras/src/trainers/epoch_iterator.py:74: UserWarning: `shuffle=True` was passed, but will be ignored since the data `x` was provided as a tf.data.Dataset. The Dataset is expected to already be shuffled (via `.shuffle(buffer_size)`).
+  self.data_adapter = data_adapters.get_data_adapter(
+Train 7054 | val 1464 images. Test split is not loaded.
+Model C, Phase 5 best (model_c_resnet50_finetune): 14,967,815 trainable / 23,602,055 total parameters; augmentation on (training only, on the GPU)
+Epoch 1/30
+111/111 - 122s - 1s/step - accuracy: 0.6659 - loss: 0.8159 - val_accuracy: 0.6878 - val_loss: 0.8308 - val_macro_f1: 0.5979 - val_mel_recall: 0.7202
+Epoch 2/30
+111/111 - 79s - 709ms/step - accuracy: 0.6871 - loss: 0.7409 - val_accuracy: 0.7281 - val_loss: 0.7250 - val_macro_f1: 0.5722 - val_mel_recall: 0.7202
+Epoch 3/30
+111/111 - 48s - 436ms/step - accuracy: 0.7047 - loss: 0.6752 - val_accuracy: 0.7193 - val_loss: 0.7559 - val_macro_f1: 0.5803 - val_mel_recall: 0.7143
+Epoch 4/30
+111/111 - 49s - 440ms/step - accuracy: 0.7185 - loss: 0.6188 - val_accuracy: 0.7145 - val_loss: 0.7538 - val_macro_f1: 0.5754 - val_mel_recall: 0.6131
+Epoch 5/30
+111/111 - 49s - 438ms/step - accuracy: 0.7251 - loss: 0.5846 - val_accuracy: 0.7131 - val_loss: 0.7783 - val_macro_f1: 0.5834 - val_mel_recall: 0.7440
+Epoch 6/30
+111/111 - 49s - 441ms/step - accuracy: 0.7387 - loss: 0.5361 - val_accuracy: 0.6755 - val_loss: 0.8667 - val_macro_f1: 0.5775 - val_mel_recall: 0.7143
+Epoch 7/30
+111/111 - 49s - 439ms/step - accuracy: 0.7482 - loss: 0.5149 - val_accuracy: 0.7275 - val_loss: 0.7508 - val_macro_f1: 0.6128 - val_mel_recall: 0.7440
+Epoch 7: early stopping
+Restoring model weights from the end of the best epoch: 2.
+
+Restored epoch 2 of 7; training took 7.4 min
+Train: n=7054  accuracy=0.7370  macro-F1=0.6321  mel recall=0.7413  log loss=0.6609  macro AUC (OvR)=0.9607
+Validation:
+n=1464  accuracy=0.7281  macro-F1=0.5722  mel recall=0.7202  log loss=0.7250  macro AUC (OvR)=0.9338
+class   precision   recall      f1  support
+akiec       0.645    0.465   0.541       43
+bcc         0.651    0.389   0.487       72
+bkl         0.512    0.635   0.567      167
+df          0.238    0.588   0.339       17
+mel         0.383    0.720   0.500      168
+nv          0.954    0.785   0.861      975
+vasc        0.696    0.727   0.711       22
+
+Logged 20261222-124415_C_best_seed7. Files: experiments/runs/20261222-124415_C_best_seed7/ ; weights: models/checkpoints/20261222-124415_C_best_seed7.weights.h5
+RUN_ID=20261222-124415_C_best_seed7
+WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-124415_C_best_seed7.weights.h5
+CORE_WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-124415_C_best_seed7.core.weights.h5

@@ -1,0 +1,10 @@
+# Phase 5 winner: the Model C configuration with the highest validation macro-F1 (seed 42),
+# run 20261222-102038_C_bs64 (val macro-F1 0.6394). Written by src.summarize.
+# Repeated with other seeds: python -m src.train --config configs/phase5/c_best.yaml --seed N ...
+inherits: configs/model_c.yaml
+study: seeds
+run_tag: C_best
+model_name: Model C, Phase 5 best
+
+training:
+  batch_size: 64

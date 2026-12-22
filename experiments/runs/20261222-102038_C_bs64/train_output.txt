@@ -1,0 +1,61 @@
+Using Colab cache for faster access to the 'skin-cancer-mnist-ham10000' dataset.
+/usr/local/lib/python3.13/dist-packages/keras/src/trainers/epoch_iterator.py:74: UserWarning: `shuffle=True` was passed, but will be ignored since the data `x` was provided as a tf.data.Dataset. The Dataset is expected to already be shuffled (via `.shuffle(buffer_size)`).
+  self.data_adapter = data_adapters.get_data_adapter(
+Train 7054 | val 1464 images. Test split is not loaded.
+Model C, batch size 64 (model_c_resnet50_finetune): 14,967,815 trainable / 23,602,055 total parameters; augmentation on (training only, on the GPU)
+Epoch 1/30
+111/111 - 121s - 1s/step - accuracy: 0.6299 - loss: 0.9799 - val_accuracy: 0.6790 - val_loss: 0.8429 - val_macro_f1: 0.5328 - val_mel_recall: 0.6369
+Epoch 2/30
+111/111 - 48s - 429ms/step - accuracy: 0.6440 - loss: 0.8645 - val_accuracy: 0.6974 - val_loss: 0.7833 - val_macro_f1: 0.5574 - val_mel_recall: 0.6667
+Epoch 3/30
+111/111 - 53s - 473ms/step - accuracy: 0.6766 - loss: 0.8004 - val_accuracy: 0.7036 - val_loss: 0.7672 - val_macro_f1: 0.5784 - val_mel_recall: 0.7083
+Epoch 4/30
+111/111 - 48s - 437ms/step - accuracy: 0.7022 - loss: 0.7079 - val_accuracy: 0.6865 - val_loss: 0.8124 - val_macro_f1: 0.5828 - val_mel_recall: 0.8036
+Epoch 5/30
+111/111 - 49s - 440ms/step - accuracy: 0.7145 - loss: 0.6509 - val_accuracy: 0.6653 - val_loss: 0.8723 - val_macro_f1: 0.5436 - val_mel_recall: 0.6964
+Epoch 6/30
+111/111 - 80s - 723ms/step - accuracy: 0.7230 - loss: 0.5756 - val_accuracy: 0.6981 - val_loss: 0.7934 - val_macro_f1: 0.5747 - val_mel_recall: 0.7619
+Epoch 7/30
+111/111 - 48s - 434ms/step - accuracy: 0.7389 - loss: 0.5475 - val_accuracy: 0.7213 - val_loss: 0.7356 - val_macro_f1: 0.5950 - val_mel_recall: 0.6548
+Epoch 8/30
+111/111 - 49s - 438ms/step - accuracy: 0.7487 - loss: 0.5260 - val_accuracy: 0.7322 - val_loss: 0.7225 - val_macro_f1: 0.6167 - val_mel_recall: 0.7083
+Epoch 9/30
+111/111 - 49s - 439ms/step - accuracy: 0.7664 - loss: 0.4682 - val_accuracy: 0.7281 - val_loss: 0.7599 - val_macro_f1: 0.5935 - val_mel_recall: 0.6429
+Epoch 10/30
+111/111 - 49s - 439ms/step - accuracy: 0.7665 - loss: 0.4389 - val_accuracy: 0.7138 - val_loss: 0.8050 - val_macro_f1: 0.6070 - val_mel_recall: 0.7857
+Epoch 11/30
+111/111 - 49s - 442ms/step - accuracy: 0.7815 - loss: 0.4244 - val_accuracy: 0.7404 - val_loss: 0.7487 - val_macro_f1: 0.6237 - val_mel_recall: 0.7619
+Epoch 12/30
+111/111 - 49s - 443ms/step - accuracy: 0.7854 - loss: 0.3731 - val_accuracy: 0.7370 - val_loss: 0.7981 - val_macro_f1: 0.6195 - val_mel_recall: 0.7738
+Epoch 13/30
+111/111 - 49s - 445ms/step - accuracy: 0.8012 - loss: 0.3509 - val_accuracy: 0.7821 - val_loss: 0.6437 - val_macro_f1: 0.6394 - val_mel_recall: 0.7202
+Epoch 14/30
+111/111 - 50s - 447ms/step - accuracy: 0.8061 - loss: 0.3457 - val_accuracy: 0.7329 - val_loss: 0.7880 - val_macro_f1: 0.5947 - val_mel_recall: 0.7143
+Epoch 15/30
+111/111 - 49s - 444ms/step - accuracy: 0.8130 - loss: 0.3400 - val_accuracy: 0.7322 - val_loss: 0.8150 - val_macro_f1: 0.6331 - val_mel_recall: 0.8036
+Epoch 16/30
+111/111 - 49s - 446ms/step - accuracy: 0.8191 - loss: 0.3155 - val_accuracy: 0.7780 - val_loss: 0.7239 - val_macro_f1: 0.6391 - val_mel_recall: 0.7440
+Epoch 17/30
+111/111 - 53s - 482ms/step - accuracy: 0.8289 - loss: 0.2858 - val_accuracy: 0.7295 - val_loss: 0.8689 - val_macro_f1: 0.6277 - val_mel_recall: 0.7143
+Epoch 18/30
+111/111 - 49s - 442ms/step - accuracy: 0.8385 - loss: 0.2490 - val_accuracy: 0.7404 - val_loss: 0.8405 - val_macro_f1: 0.6369 - val_mel_recall: 0.8214
+Epoch 18: early stopping
+Restoring model weights from the end of the best epoch: 13.
+
+Restored epoch 13 of 18; training took 16.5 min
+Train: n=7054  accuracy=0.8266  macro-F1=0.7851  mel recall=0.7928  log loss=0.4260  macro AUC (OvR)=0.9812
+Validation:
+n=1464  accuracy=0.7821  macro-F1=0.6394  mel recall=0.7202  log loss=0.6437  macro AUC (OvR)=0.9488
+class   precision   recall      f1  support
+akiec       0.613    0.442   0.514       43
+bcc         0.600    0.542   0.569       72
+bkl         0.552    0.701   0.617      167
+df          0.500    0.412   0.452       17
+mel         0.475    0.720   0.572      168
+nv          0.950    0.845   0.895      975
+vasc        0.900    0.818   0.857       22
+
+Logged 20261222-102038_C_bs64. Files: experiments/runs/20261222-102038_C_bs64/ ; weights: models/checkpoints/20261222-102038_C_bs64.weights.h5
+RUN_ID=20261222-102038_C_bs64
+WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-102038_C_bs64.weights.h5
+CORE_WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-102038_C_bs64.core.weights.h5

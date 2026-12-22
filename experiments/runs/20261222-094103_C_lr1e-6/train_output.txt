@@ -1,0 +1,37 @@
+Using Colab cache for faster access to the 'skin-cancer-mnist-ham10000' dataset.
+/usr/local/lib/python3.13/dist-packages/keras/src/trainers/epoch_iterator.py:74: UserWarning: `shuffle=True` was passed, but will be ignored since the data `x` was provided as a tf.data.Dataset. The Dataset is expected to already be shuffled (via `.shuffle(buffer_size)`).
+  self.data_adapter = data_adapters.get_data_adapter(
+Train 7054 | val 1464 images. Test split is not loaded.
+Model C, learning rate 1e-6 (model_c_resnet50_finetune): 14,967,815 trainable / 23,602,055 total parameters; augmentation on (training only, on the GPU)
+Epoch 1/30
+221/221 - 123s - 555ms/step - accuracy: 0.6643 - loss: 0.8599 - val_accuracy: 0.6919 - val_loss: 0.8289 - val_macro_f1: 0.5351 - val_mel_recall: 0.6607
+Epoch 2/30
+221/221 - 51s - 231ms/step - accuracy: 0.6758 - loss: 0.7804 - val_accuracy: 0.6954 - val_loss: 0.8308 - val_macro_f1: 0.5340 - val_mel_recall: 0.6071
+Epoch 3/30
+221/221 - 56s - 254ms/step - accuracy: 0.6415 - loss: 0.9839 - val_accuracy: 0.6742 - val_loss: 0.8709 - val_macro_f1: 0.5168 - val_mel_recall: 0.5952
+Epoch 4/30
+221/221 - 52s - 237ms/step - accuracy: 0.6408 - loss: 0.9317 - val_accuracy: 0.6769 - val_loss: 0.8426 - val_macro_f1: 0.5294 - val_mel_recall: 0.6429
+Epoch 5/30
+221/221 - 53s - 239ms/step - accuracy: 0.6411 - loss: 0.9265 - val_accuracy: 0.6728 - val_loss: 0.8730 - val_macro_f1: 0.5196 - val_mel_recall: 0.6369
+Epoch 6/30
+221/221 - 53s - 241ms/step - accuracy: 0.6483 - loss: 0.8746 - val_accuracy: 0.6755 - val_loss: 0.8591 - val_macro_f1: 0.5280 - val_mel_recall: 0.6369
+Epoch 6: early stopping
+Restoring model weights from the end of the best epoch: 1.
+
+Restored epoch 1 of 6; training took 6.5 min
+Train: n=7054  accuracy=0.6877  macro-F1=0.5645  mel recall=0.6062  log loss=0.8116  macro AUC (OvR)=0.9314
+Validation:
+n=1464  accuracy=0.6919  macro-F1=0.5351  mel recall=0.6607  log loss=0.8289  macro AUC (OvR)=0.9119
+class   precision   recall      f1  support
+akiec       0.595    0.512   0.550       43
+bcc         0.464    0.444   0.454       72
+bkl         0.493    0.629   0.553      167
+df          0.205    0.471   0.286       17
+mel         0.347    0.661   0.455      168
+nv          0.943    0.741   0.829      975
+vasc        0.650    0.591   0.619       22
+
+Logged 20261222-094103_C_lr1e-6. Files: experiments/runs/20261222-094103_C_lr1e-6/ ; weights: models/checkpoints/20261222-094103_C_lr1e-6.weights.h5
+RUN_ID=20261222-094103_C_lr1e-6
+WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-094103_C_lr1e-6.weights.h5
+CORE_WEIGHTS=/content/ham10000-skin-lesion-classification/models/checkpoints/20261222-094103_C_lr1e-6.core.weights.h5

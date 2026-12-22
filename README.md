@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phase 5 in progress (hyperparameter studies, ablations and seeds; see Experiments). Phase 4 complete: Models A, B and C trained and the manual GradientTape step run; all three beat both baselines on validation, and Model C (fine-tuned ResNet-50) is the best so far. Training, evaluation and demo commands are added here as each phase is completed.
+**Status:** Phase 5 complete: 11 one-factor experiments on Model C, the winner (batch size 64) repeated over 3 seeds, validation macro-F1 0.6104 ± 0.0345 and melanoma recall 0.7242 ± 0.0069 (see Experiments). Phases 1–4 complete: lesion-level split, EDA, two baselines, Models A, B and C, manual GradientTape step. The test split is still unused. Training, evaluation and demo commands are added here as each phase is completed.
 
 ---
 
@@ -154,7 +154,7 @@ python -m src.train --config configs/model_c.yaml --author "Your Name" --init-we
 python -m src.gradient_tape --author "Your Name"      # one manual tf.GradientTape training step, repeated 40 times
 ```
 
-Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03a_model_b.ipynb`](notebooks/03a_model_b.ipynb), [`03b_model_c.ipynb`](notebooks/03b_model_c.ipynb) (Model B and Model C run in two Colab sessions; Model B's weights pass through Google Drive), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb) (CPU is enough). Models B, C and the GradientTape step were run together on Kaggle (free GPU, background "Save & Run All") with [`03k_models_b_c_kaggle.ipynb`](notebooks/03k_models_b_c_kaggle.ipynb).
+Add `--smoke` to `src.train` for a 1-epoch run on a small subset that only checks the code. Notebooks: [`02_model_a.ipynb`](notebooks/02_model_a.ipynb), [`03a_model_b.ipynb`](notebooks/03a_model_b.ipynb), [`03b_model_c.ipynb`](notebooks/03b_model_c.ipynb) (Model B and Model C run in two Colab sessions; Model B's weights pass through Google Drive), [`04_gradient_tape.ipynb`](notebooks/04_gradient_tape.ipynb) (CPU is enough). Models B and C were trained on Google Colab with `03a` and `03b`.
 
 Validation results (seed 42, 1,464 validation images; restored epoch = the epoch with the lowest validation loss):
 
@@ -210,7 +210,42 @@ python -m src.summarize --write-best configs/phase5/c_best.yaml   # tables + fig
 
 All Phase 5 runs are trained by Rohima Ahmed Ibrahim on Google Colab (free T4 GPU) in four notebooks, one Colab session each: [`part 1`](notebooks/05_colab_part1_lr_batch.ipynb) trains Model B once and saves its network weights to Google Drive, then the learning-rate and batch-size runs; [`part 2`](notebooks/05_colab_part2_optimizer_arch.ipynb) the optimizers and the architecture study; [`part 3`](notebooks/05_colab_part3_ablations.ipynb) the ablations; [`part 4`](notebooks/05_colab_part4_seeds_summary.ipynb) picks the winner on validation with `src.summarize`, trains it with seeds 7 and 123, and builds the tables and figures in `experiments/phase5/`. Every one-factor run starts from the same Model B weights, so runs differ only in the factor they change. Each finished run is copied to Drive at once, so a Colab disconnect loses at most the run in progress. Every run now also saves `<run_id>.core.weights.h5` (the network without its input pipeline), which Model C loads with or without augmentation.
 
-Results: *added after the runs.*
+### Phase 5 results (validation split, 1,464 images)
+
+Produced by [`part 4`](notebooks/05_colab_part4_seeds_summary.ipynb) with `src.summarize`; full tables in [`experiments/phase5/summary.md`](experiments/phase5/summary.md), the overview in [`studies.png`](experiments/phase5/studies.png) and learning curves per study in `experiments/phase5/curves_*.png`. All runs seed 42 except the seed repeats; the reference is the Phase 4 Model C run.
+
+| Study | Value | Run | Val macro-F1 | Val mel recall | Val loss | Train macro-F1 | Time |
+|---|---|---|---|---|---|---|---|
+| Reference | lr 1e-5, batch 32, Adam, conv5, Dropout 0.3, weights on, aug on, stop on val_loss | `20261221-214801_C_resnet50_finetune` | 0.5712 | 0.7440 | 0.7162 | 0.6753 | 514 s |
+| Learning rate | 1e-4 | `20261222-093244_C_lr1e-4` | 0.6234 | 0.7143 | 0.6106 | 0.7489 | 872 s |
+| Learning rate | 1e-6 | `20261222-094103_C_lr1e-6` | 0.5351 | 0.6607 | 0.8289 | 0.5645 | 389 s |
+| Batch size | 16 | `20261222-100218_C_bs16` | 0.6271 | 0.6250 | 0.6881 | 0.8181 | 1,171 s |
+| Batch size | **64 (winner)** | `20261222-102038_C_bs64` | **0.6394** | 0.7202 | 0.6437 | 0.7851 | 992 s |
+| Optimizer | SGD | `20261222-103558_C_sgd` | 0.5075 | 0.6548 | 0.8194 | 0.5561 | 386 s |
+| Optimizer | SGD + momentum 0.9 | `20261222-104405_C_sgd_momentum` | 0.5398 | 0.6845 | 0.8206 | 0.5688 | 404 s |
+| Unfrozen blocks | conv4 + conv5 | `20261222-110011_C_unfreeze2` | 0.6030 | **0.8036** | 0.7144 | 0.7378 | 880 s |
+| Ablation | no class weights | `20261222-111727_C_no_class_weights` | 0.6237 | 0.5179 | 0.5478 | 0.7219 | 589 s |
+| Ablation | no augmentation | `20261222-112558_C_no_augmentation` | 0.6335 | 0.5476 | 0.6113 | 0.8629 | 429 s |
+| Ablation | Dropout 0.0 | `20261222-113823_C_no_dropout` | 0.6124 | 0.7143 | 0.7244 | 0.7442 | 657 s |
+| Ablation | stop on val macro-F1 | `20261222-120935_C_monitor_macro_f1` | 0.6294 | 0.7917 | 0.7240 | 0.7298 | 737 s |
+
+**Final configuration over 3 seeds** (`configs/phase5/c_best.yaml`: the reference with batch size 64; for seeds 7 and 123 Model B was retrained with the same seed first):
+
+| Seed | Run | Val macro-F1 | Val mel recall | Val loss |
+|---|---|---|---|---|
+| 7 | `20261222-124415_C_best_seed7` | 0.5722 | 0.7202 | 0.7250 |
+| 42 | `20261222-102038_C_bs64` | 0.6394 | 0.7202 | 0.6437 |
+| 123 | `20261222-140934_C_best_seed123` | 0.6196 | 0.7321 | 0.6910 |
+| **Mean ± std** | | **0.6104 ± 0.0345** | **0.7242 ± 0.0069** | **0.6866 ± 0.0408** |
+
+What the runs show:
+
+- **Seed noise is large.** The same configuration ranges from 0.572 to 0.639 macro-F1 across seeds (std 0.035), so most one-factor gains over the reference (0.03–0.07) are of the same size as the noise. Selection followed the rule fixed in advance (highest seed-42 validation macro-F1); the 3-seed mean, 0.610, is the honest estimate of the final configuration.
+- **Clear effects, larger than the noise:** learning rate 1e-6, SGD and SGD with momentum (all at 1e-5) **underfit**: training macro-F1 stays at 0.56–0.57 and validation macro-F1 falls to 0.51–0.54. Adam at 1e-5 or 1e-4 is needed for these small fine-tuning steps.
+- **Class weights and augmentation protect melanoma recall.** Removing either raises macro-F1 slightly but cuts melanoma recall from 0.72–0.74 to 0.52–0.55; without augmentation training macro-F1 jumps to 0.863 (more overfitting). Both stay in the final model because a missed melanoma is the costliest error.
+- **Unfreezing conv4 as well** gives the highest melanoma recall (0.804) at 22,055,943 trainable parameters; stopping on validation macro-F1 instead of loss gives 0.792. Both are candidates if melanoma recall is weighted more.
+- **Reproducibility:** the Model B run retrained at the start of Phase 5 (`20261222-091333_B_resnet50_frozen`) reproduced the Phase 4 Model B result exactly (val macro-F1 0.4777, mel recall 0.6131, loss 0.8206). The log has two Model B seed-123 runs: the Colab session stopped (GPU limit) after the first, and part 4 was run again.
+- Every run finished in under 20 minutes (the limit is 30).
 
 ## Data ethics and limitations
 
@@ -226,7 +261,7 @@ ham10000-skin-lesion-classification/
 ├── requirements.txt     pinned package versions (Colab, Python 3.13)
 ├── configs/             one file per experiment configuration
 ├── data/                download script, README, splits/split_v1.csv (no raw data in git)
-├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 03k Models B+C on Kaggle, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab) (they import from src/)
+├── notebooks/           00 dataset check, 00b timing, 01 EDA, 01b baselines, 02 Model A, 03a Model B, 03b Model C, 04 GradientTape, 05 Phase 5 parts 1–4 (Colab) (they import from src/)
 ├── src/                 reusable code: config, data, models, baselines, train, gradient_tape, evaluate, predict
 ├── experiments/         experiment log (CSV), baseline reports, runs/<run_id>/ (history, report, curves)
 ├── tests/               pytest checks of the frozen split (no leakage, all classes, label order)
