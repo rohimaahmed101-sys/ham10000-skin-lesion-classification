@@ -3,7 +3,7 @@
 7-class skin lesion classification on HAM10000 with TensorFlow/Keras: a custom CNN compared with VGG16 / ResNet-50 transfer learning, with lesion-level splits that prevent data leakage, and a full error analysis.
 
 **Course:** AIE231 Neural Networks, Faculty of Computer Science & Engineering, Alamein International University
-**Status:** Phases 1–6 complete. Final model (Model C, batch 64) on the held-out test split, used once: accuracy 0.7589, macro-F1 0.6107, melanoma recall 0.7440, macro AUC 0.9507, against 0.3634 macro-F1 for the best baseline. Phase 5: winner over 3 seeds, validation macro-F1 0.6104 ± 0.0345. Demo code (Phase 7) in `app/` and `notebooks/07_demo.ipynb`.
+**Status:** Phases 1–7 complete. Final model (Model C, batch 64) on the held-out test split, used once: accuracy 0.7589, macro-F1 0.6107, melanoma recall 0.7440, macro AUC 0.9507, against 0.3634 macro-F1 for the best baseline. Phase 5: winner over 3 seeds, validation macro-F1 0.6104 ± 0.0345. Demo (Phase 7): Gradio app, 270 ms per image, model 204.7 MB. Report and slides in `report/`.
 
 ---
 
@@ -295,6 +295,17 @@ python -m src.predict --weights final_model.weights.h5 photo.jpg
 HAM_WEIGHTS=final_model.weights.h5 python app/app.py
 ```
 
+**Demo results** (executed `notebooks/07_demo.ipynb`, 22 Dec 2026):
+
+| Measure | Value |
+|---|---|
+| Inference time per image | 270 ms mean, 250 ms median (30 test images, batch 1, Colab) |
+| Model size on disk | 204.7 MB (`final_model.weights.h5`) |
+| Correct example | true mel → predicted mel (100.0 %) |
+| Failure example | true mel → predicted nv (99.7 %), one of the missed melanomas in `experiments/final/failure_cases.csv` |
+
+The app shows the disclaimer: *Course project (AIE231). Not a diagnostic tool: it must never be used to diagnose or reassure a real patient.*
+
 ## Data ethics and limitations
 
 HAM10000 is a public, de-identified research dataset; no private or scraped personal data is used. The images were collected at two sites (Vienna, Austria and Queensland, Australia), so the model may not generalise to other populations, skin types or imaging devices. Results describe performance on this dataset only. The model must not be used to diagnose or reassure any real patient.
@@ -333,7 +344,17 @@ Add your Kaggle token to **Colab Secrets** as `KAGGLE_API_TOKEN`, then:
 python data/download.py
 ```
 
-Training, evaluation and demo commands: *added in later phases.*
+Training, evaluation and demo:
+
+```bash
+python -m src.train --config configs/final.yaml --author "<name>" --init-weights <model_b_run>.core.weights.h5   # train the final model
+python -m src.final_test --weights final_model.weights.h5 --author "<name>"   # test set: already used once, refuses to run again
+python -m src.error_analysis                                                  # error analysis of the test predictions
+python -m src.predict --weights final_model.weights.h5 photo.jpg              # one prediction
+HAM_WEIGHTS=final_model.weights.h5 python app/app.py                          # Gradio demo
+```
+
+On Colab, run notebooks 05 → 06 → 07 in order (links open them directly from GitHub).
 
 ## How we work
 
